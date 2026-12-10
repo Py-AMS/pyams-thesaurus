@@ -18,13 +18,11 @@ This module defines thesaurus management components interfaces.
 from zope.interface import Interface
 from zope.schema import TextLine
 
-from pyams_form.interfaces import INPUT_MODE
-from pyams_form.template import widget_template_config
-from pyams_layer.interfaces import IPyAMSLayer
 from pyams_skin.interfaces.widget import IDynamicSelectWidget
 
-
 __docformat__ = 'restructuredtext'
+
+from pyams_table.interfaces import ITable
 
 
 class IThesaurusTermsTreeMenu(Interface):
@@ -53,8 +51,33 @@ class IThesaurusTermsListWidget(IDynamicSelectWidget):
                             default='')
 
 
-@widget_template_config(mode=INPUT_MODE,
-                        layer=IPyAMSLayer,
-                        template='templates/widget/terms-tree-input.pt')
 class IThesaurusTermsTreeWidget(IThesaurusTermsListWidget):
     """Terms tree widget"""
+
+
+class IThesaurusListTable(ITable):
+    """Thesaurus list table marker interface"""
+
+
+class IThesaurusListView(Interface):
+    """Thesaurus list view marker interface"""
+
+
+class IThesaurusContentView(Interface):
+    """Thesaurus content view marker interface"""
+
+
+class IThesaurusTermsTreeTable(ITable):
+    """Thesaurus terms tree table marker interface"""
+    
+    
+class IThesaurusTermsTreeView(Interface):
+    """Thesaurus terms tree view marker interface"""
+
+
+class IThesaurusExtractsTable(ITable):
+    """Thesaurus extracts table marker interface"""
+
+
+class IThesaurusExtractsView(Interface):
+    """Thesaurus extracts view marker interface"""

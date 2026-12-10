@@ -14,17 +14,21 @@
 
 """
 
-__docformat__ = 'restructuredtext'
+from tempfile import mkstemp
 
-from zope.interface import implementer
 from zope.schema.fieldproperty import FieldProperty
 
 from pyams_thesaurus.interfaces.loader import IThesaurusExporterConfiguration, \
     IThesaurusLoaderConfiguration, IThesaurusUpdaterConfiguration
+from pyams_utils.adapter import ContextAdapter, adapter_config
+from pyams_utils.dict import merge_dict
 from pyams_utils.factory import factory_config
+from pyams_utils.interfaces import IJSONConverter
+
+__docformat__ = 'restructuredtext'
 
 
-@implementer(IThesaurusLoaderConfiguration)
+@factory_config(IThesaurusLoaderConfiguration)
 class ThesaurusLoaderConfiguration:
     """Thesaurus loader configuration"""
 
@@ -35,7 +39,7 @@ class ThesaurusLoaderConfiguration:
     language = FieldProperty(IThesaurusLoaderConfiguration['language'])
     encoding = FieldProperty(IThesaurusLoaderConfiguration['encoding'])
 
-    def __init__(self, data=None):
+    def __init__(self, **data):
         if data:
             name = data.get('name')
             if name:
@@ -47,6 +51,29 @@ class ThesaurusLoaderConfiguration:
             self.encoding = data.get('encoding')
 
 
+@adapter_config(required=IThesaurusLoaderConfiguration,
+                provides=IJSONConverter)
+class ThesaurusLoaderConfigurationJSONConverter(ContextAdapter):
+    """Thesaurus loader configuration JSON converter"""
+
+    def to_json(self):
+        configuration = self.context
+        data = configuration.data
+        if isinstance(data, tuple):
+            data = data[1]
+        fd, path = mkstemp(prefix='thesaurus-loader-')
+        with open(path, 'wb') as datafile:
+            datafile.write(data.read())
+        return {
+            'name': configuration.name,
+            'data': path,
+            'format': configuration.format,
+            'import_synonyms': configuration.import_synonyms,
+            'language': configuration.language,
+            'encoding': configuration.encoding
+        }
+
+
 @factory_config(IThesaurusUpdaterConfiguration)
 class ThesaurusUpdaterConfiguration(ThesaurusLoaderConfiguration):
     """Thesaurus updater configuration"""
@@ -54,11 +81,24 @@ class ThesaurusUpdaterConfiguration(ThesaurusLoaderConfiguration):
     clear = FieldProperty(IThesaurusUpdaterConfiguration['clear'])
     conflict_suffix = FieldProperty(IThesaurusUpdaterConfiguration['conflict_suffix'])
 
-    def __init__(self, data=None):
-        super().__init__(data)
+    def __init__(self, **data):
+        super().__init__(**data)
         if data:
             self.clear = data.get('clear')
             self.conflict_suffix = data.get('conflict_suffix')
+
+
+@adapter_config(required=IThesaurusUpdaterConfiguration,
+                provides=IJSONConverter)
+class ThesaurusUpdaterConfigurationJSONConverter(ThesaurusLoaderConfigurationJSONConverter):
+    """Thesaurus updater configuration JSON converter"""
+
+    def to_json(self):
+        configuration = self.context
+        return merge_dict({
+            'clear': configuration.clear,
+            'conflict_suffix': configuration.conflict_suffix
+        }, super().to_json())
 
 
 @factory_config(IThesaurusExporterConfiguration)
@@ -69,8 +109,22 @@ class ThesaurusExporterConfiguration:
     format = FieldProperty(IThesaurusExporterConfiguration['format'])
     extract = FieldProperty(IThesaurusExporterConfiguration['extract'])
 
-    def __init__(self, data=None):
+    def __init__(self, **data):
         if data:
             self.filename = data.get('filename')
             self.format = data.get('format')
             self.extract = data.get('extract')
+
+
+@adapter_config(required=IThesaurusExporterConfiguration,
+                provides=IJSONConverter)
+class ThesaurusExporterConfigurationJSONConverter(ContextAdapter):
+    """Thesaurus exporter configuration JSON converter"""
+
+    def to_json(self):
+        configuration = self.context
+        return {
+            'filename': configuration.filename,
+            'format': configuration.format,
+            'extract': configuration.extract
+        }

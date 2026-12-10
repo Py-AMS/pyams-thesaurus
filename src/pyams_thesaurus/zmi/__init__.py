@@ -15,10 +15,10 @@
 This module defines main ZMI components used to manage thesaurus.
 """
 
-from fanstatic import Library, Resource
 from pyramid.view import view_config
-from zope.interface import Interface
+from zope.interface import Interface, implementer
 
+from myams_js.ui import FieldMapping, get_icon_name, ui_config
 from pyams_form.ajax import ajax_form_config
 from pyams_form.field import Fields
 from pyams_form.interfaces.form import IForm
@@ -27,9 +27,12 @@ from pyams_pagelet.pagelet import pagelet_config
 from pyams_security.interfaces.base import MANAGE_SYSTEM_PERMISSION, VIEW_SYSTEM_PERMISSION
 from pyams_site.interfaces import ISiteRoot
 from pyams_skin.interfaces.viewlet import IBreadcrumbItem
+from pyams_table.column import GetAttrColumn
 from pyams_table.interfaces import IColumn, IValues
 from pyams_thesaurus.interfaces.thesaurus import IThesaurusManager
+from pyams_thesaurus.zmi.interfaces import IThesaurusListTable, IThesaurusListView
 from pyams_utils.adapter import ContextRequestViewAdapter, adapter_config
+from pyams_utils.factory import factory_config
 from pyams_utils.registry import get_utility, query_utility
 from pyams_utils.url import absolute_url
 from pyams_viewlet.manager import viewletmanager_config
@@ -41,7 +44,7 @@ from pyams_zmi.interfaces.form import IFormTitle
 from pyams_zmi.interfaces.table import ITableElementEditor
 from pyams_zmi.interfaces.viewlet import IControlPanelMenu, IMenuHeader, IPropertiesMenu, \
     ISiteManagementMenu
-from pyams_zmi.table import NameColumn, Table, TableAdminView, TableElementEditor, TrashColumn
+from pyams_zmi.table import I18nColumnMixin, NameColumn, Table, TableAdminView, TableElementEditor, TrashColumn
 from pyams_zmi.utils import get_object_label
 from pyams_zmi.zmi.viewlet.breadcrumb import AdminLayerBreadcrumbItem
 from pyams_zmi.zmi.viewlet.menu import NavigationMenuItem
@@ -49,19 +52,6 @@ from pyams_zmi.zmi.viewlet.menu import NavigationMenuItem
 __docformat__ = 'restructuredtext'
 
 from pyams_thesaurus import _  # pylint: disable=ungrouped-imports
-
-
-#
-# Fanstatic resources
-#
-
-library = Library('pyams_thesaurus', 'resources')
-
-thesaurus_css = Resource(library, 'css/thesaurus.css',
-                         minified='css/thesaurus.min.css')
-
-thesaurus_js = Resource(library, 'js/thesaurus.js',
-                        minified='js/thesaurus.min.js')
 
 
 #
@@ -78,6 +68,16 @@ def thesaurus_manager_form_title(context, request, form):
     return get_object_label(context, request, form)
 
 
+@ui_config(mappings={
+    'icon_class': FieldMapping('icon',
+                               converter=get_icon_name),
+    'label': FieldMapping('label',
+                          converter=lambda value, _, request: request.localizer.translate(value)),
+    'request': FieldMapping({
+        'action.type': 'redirect',
+        'action.target': lambda _, menu: menu.get_href()
+    })
+})
 @viewlet_config(name='thesaurus-manager.menu',
                 context=ISiteRoot, layer=IAdminLayer,
                 manager=IControlPanelMenu, weight=30,
@@ -144,13 +144,14 @@ class ThesaurusListMenu(NavigationMenuItem):
     href = '#thesaurus-list.html'
 
 
+@factory_config(IThesaurusListTable)
 class ThesaurusListTable(Table):
     """Thesaurus list table"""
 
     display_if_empty = True
 
 
-@adapter_config(required=(IThesaurusManager, IAdminLayer, ThesaurusListTable),
+@adapter_config(required=(IThesaurusManager, IAdminLayer, IThesaurusListTable),
                 provides=IValues)
 class ThesaurusListTableValues(ContextRequestViewAdapter):
     """Thesaurus manager table values adapter"""
@@ -162,14 +163,28 @@ class ThesaurusListTableValues(ContextRequestViewAdapter):
 
 
 @adapter_config(name='name',
-                required=(IThesaurusManager, IAdminLayer, ThesaurusListTable),
+                required=(IThesaurusManager, IAdminLayer, IThesaurusListTable),
                 provides=IColumn)
 class ThesaurusManagerNameColumn(NameColumn):
     """Thesaurus manager name column"""
 
 
+@adapter_config(name='terms',
+                required=(IThesaurusManager, IAdminLayer, IThesaurusListTable),
+                provides=IColumn)
+class ThesaurusManagerTermsColumn(I18nColumnMixin, GetAttrColumn):
+    """Thesaurus manager terms count column"""
+
+    i18n_header = _("Terms")
+    weight = 20
+
+    def get_value(self, object):
+        """Column value getter"""
+        return len(object.terms)
+
+
 @adapter_config(name='trash',
-                required=(IThesaurusManager, IAdminLayer, ThesaurusListTable),
+                required=(IThesaurusManager, IAdminLayer, IThesaurusListTable),
                 provides=IColumn)
 class ThesaurusManagerTrashColumn(TrashColumn):
     """Thesaurus manager trash column"""
@@ -177,14 +192,28 @@ class ThesaurusManagerTrashColumn(TrashColumn):
     permission = MANAGE_SYSTEM_PERMISSION
 
 
+@view_config(name='delete-element.json',
+             context=IThesaurusManager,
+             request_type=IPyAMSLayer, request_method='POST',
+             permission=MANAGE_SYSTEM_PERMISSION,
+             renderer='json')
+def delete_thesaurus(request):
+    """Delete thesaurus"""
+    return delete_container_element(request,
+                                    container_factory=IThesaurusManager,
+                                    table_factory=IThesaurusListTable,
+                                    parent_intf=IThesaurusManager)
+
+
 @pagelet_config(name='thesaurus-list.html',
                 context=IThesaurusManager, layer=IPyAMSLayer,
                 permission=VIEW_SYSTEM_PERMISSION)
+@implementer(IThesaurusListView)
 class ThesaurusListView(TableAdminView):
     """Thesaurus manager list view"""
 
     title = _("Thesaurus list")
-    table_class = ThesaurusListTable
+    table_class = IThesaurusListTable
     table_label = _("List of thesaurus")
 
     @property
@@ -193,14 +222,6 @@ class ThesaurusListView(TableAdminView):
         return absolute_url(self.request.root, self.request, 'admin#utilities.html')  # pylint: disable=no-member
 
     back_url_target = None
-
-
-@view_config(name='delete-element.json',
-             context=IThesaurusManager, request_type=IPyAMSLayer,
-             permission=MANAGE_SYSTEM_PERMISSION, renderer='json', xhr=True)
-def delete_thesaurus(request):
-    """Delete thesaurus"""
-    return delete_container_element(request)
 
 
 #

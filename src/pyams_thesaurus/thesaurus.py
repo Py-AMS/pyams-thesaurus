@@ -49,13 +49,14 @@ from pyams_thesaurus.interfaces import ADMIN_THESAURUS_PERMISSION, \
     THESAURUS_EXTRACTS_VOCABULARY, THESAURUS_NAMES_VOCABULARY, ThesaurusTermDeleteException
 from pyams_thesaurus.interfaces.extension import IThesaurusTermExtension
 from pyams_thesaurus.interfaces.loader import IThesaurusLoader
-from pyams_thesaurus.interfaces.term import IThesaurusLoaderTerm, IThesaurusTerm, \
-    IThesaurusTermsContainer
+from pyams_thesaurus.interfaces.term import IThesaurusTerm, IThesaurusTermsContainer
 from pyams_thesaurus.interfaces.thesaurus import IThesaurus, IThesaurusContextManager, \
     IThesaurusExtract, IThesaurusExtractRoles, IThesaurusExtracts, IThesaurusRoles
 from pyams_utils.adapter import ContextAdapter, adapter_config, get_annotation_adapter
 from pyams_utils.factory import factory_config
+from pyams_utils.interfaces.progress import RUNNING_PROGRESS_STATUS
 from pyams_utils.interfaces.tree import INode, ITree
+from pyams_utils.progress import set_progress_status
 from pyams_utils.registry import query_utility
 from pyams_utils.request import check_request
 from pyams_utils.traversing import get_parent
@@ -72,7 +73,7 @@ from pyams_thesaurus import _
 CUSTOM_SEARCH = re.compile(r'\*|\"|\sand\s|\sor\s|\snot\s|\(|\)', re.IGNORECASE)
 
 
-@implementer(IThesaurusTermsContainer)
+@factory_config(IThesaurusTermsContainer)
 class ThesaurusTermsContainer(BTreeContainer):
     """Thesaurus terms container"""
 
@@ -101,7 +102,7 @@ class Thesaurus(ProtectedObjectMixin, Persistent, Contained):
 
     catalog = FieldProperty(IThesaurus['catalog'])
 
-    def __init__(self, name=None, description=None, terms=None):
+    def __init__(self, name=None, description=None, terms=None, reset_terms=True):
         if name:
             self.name = name
         if description:
@@ -116,8 +117,9 @@ class Thesaurus(ProtectedObjectMixin, Persistent, Contained):
             terms = ThesaurusTermsContainer()
         self.terms = terms
         locate(terms, self, '++terms++')
-        self.reset_terms_parent()
-        self.reset_top_terms()
+        if reset_terms:
+            self.reset_terms_parent()
+            self.reset_top_terms()
 
     def sublocations(self):
         """Sub-locations getter"""
@@ -133,7 +135,7 @@ class Thesaurus(ProtectedObjectMixin, Persistent, Contained):
         """Top terms setter"""
         self._top_terms = [term for term in value or () if term.usage is None]
 
-    def init_catalog(self):
+    def init_catalog(self, progress_id=None):
         """Inner catalog initialization"""
         # Init catalog
         catalog = self.catalog = Catalog()
@@ -147,78 +149,130 @@ class Thesaurus(ProtectedObjectMixin, Persistent, Contained):
                                                         language=self.language)))
         # Init value search catalog
         catalog['value'] = FieldIndexWithInterface(IThesaurusTerm, 'base_label')
+        request = check_request()
+        translate = request.localizer.translate
+        length = len(self.terms)
         for idx, term in enumerate(self.terms.values()):
+            if progress_id and not idx % 1000:
+                set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                    message=translate(_("Updating thesaurus catalog...")),
+                                    length=length,
+                                    current=idx)
             index_object(term, catalog)
-            if not idx % 100:
+            if not idx % 1000:
                 try:
                     ITransactionManager(catalog).savepoint()
                 except TypeError:
                     # Can fail if thesaurus is not stored yet...
                     pass
 
-    def load(self, configuration):
+    def load(self, configuration, progress_id=None):
         """Load terms from given configuration"""
         loader = query_utility(IThesaurusLoader, name=configuration.format)
         if loader is not None:
             result = loader.load(configuration.data, configuration)
-            self.merge(configuration, result)
+            self.merge(configuration, result, progress_id)
 
-    def merge(self, configuration, thesaurus=None):
+    def merge(self, configuration, thesaurus=None, progress_id=None, clear=False):
         """Merge existing thesaurus terms with imported configuration"""
+        request = check_request()
+        translate = request.localizer.translate
         if thesaurus is None:
             loader = query_utility(IThesaurusLoader, name=configuration.format)
             if loader is not None:
                 thesaurus = loader.load(configuration.data)
         if thesaurus is not None:
-            # define or merge items from given thesaurus
-            terms = self.terms
-            for idx, (key, term) in enumerate(thesaurus.terms.items()):
-                # check for term conflict
-                suffix = getattr(configuration, 'conflict_suffix', None)
-                if suffix:
-                    suffixed_key = key + ' ' + suffix
-                    if suffixed_key in terms:
-                        key = suffixed_key
-                    elif key in terms:
-                        term.label = key
-                if key in terms:
-                    terms[key].merge(term, configuration)
-                elif not IThesaurusLoaderTerm.providedBy(term):  # pylint: disable=no-value-for-parameter
-                    terms[key] = term
-                if not idx % 100:
-                    try:
-                        ITransactionManager(self).savepoint()
-                    except TypeError:
-                        # Can fail if thesaurus is not stored yet...
-                        pass
-        self.reset_terms_parent()
-        self.reset_top_terms()
+            try:
+                if progress_id:
+                    set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                        message=translate(_("Creating transaction savepoint...")))
+                ITransactionManager(self).savepoint()
+            except:
+                pass
+            if clear:
+                self.clear()
+                if IThesaurusTermsContainer.providedBy(thesaurus.terms):
+                    self.terms = thesaurus.terms
+                    locate(self.terms, self, '++terms++')
+                self.init_catalog(progress_id)
+            else:
+                # define or merge items from given thesaurus
+                terms = self.terms
+                length = len(thesaurus.terms)
+                for idx, (key, term) in enumerate(thesaurus.terms.items()):
+                    if progress_id and not (idx % 1000):
+                        set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                            message=translate(_("Merging terms into thesaurus...")),
+                                            length=length,
+                                            current=idx)
+                    if key in terms:
+                        # check for term conflict
+                        suffix = getattr(configuration, 'conflict_suffix', None)
+                        if suffix:
+                            key = f'{key} {suffix}'
+                            terms[key] = term
+                        else:
+                            terms[key].merge(term, configuration)
+                    else:
+                        terms[key] = term
+                    if not idx % 1000:
+                        try:
+                            ITransactionManager(self).savepoint()
+                        except TypeError:
+                            # Can fail if thesaurus is not stored yet...
+                            pass
+        self.reset_terms_parent(progress_id)
+        self.reset_top_terms(progress_id)
 
-    def reset_terms_parent(self):
+    def reset_terms_parent(self, progress_id=None):
         """Reset parent from thesaurus terms"""
+        request = check_request()
+        translate = request.localizer.translate
+        if progress_id:
+            set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                message=translate(_("Resetting thesaurus terms parents...")))
+        length = len(self.terms)
         for idx, term in enumerate(self.terms.values()):
+            if progress_id and not (idx % 1000):
+                set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                    message=translate(_("Resetting thesaurus terms parents...")),
+                                    length=length,
+                                    current=idx)
             # reset generic/specifics attributes
             generic = term.generic
             if (generic is not None) and (term not in generic.specifics):
-                generic.specifics = generic.specifics + [term, ]
+                generic.specifics = sorted(generic.specifics + [term, ],
+                                             key=lambda x: x.label)
             # reset term's first level parent
             parent = term
             while parent.generic is not None:
                 parent = parent.generic
             term.parent = parent
-            if not idx % 100:
+            if not idx % 1000:
                 try:
                     ITransactionManager(self).savepoint()
                 except TypeError:
                     # Can fail if thesaurus is not stored yet...
                     pass
 
-    def reset_top_terms(self):
+    def reset_top_terms(self, progress_id=None):
         """Reset thesaurus top terms"""
-        self.top_terms = [
-            term for term in self.terms.values()
-            if (not term.generic) and (not term.usage)
-        ]
+        request = check_request()
+        translate = request.localizer.translate
+        length = len(self.terms)
+        if progress_id:
+            set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                message=translate(_("Resetting thesaurus top terms...")))
+        top_terms = set()
+        for idx, term in enumerate(self.terms.values()):
+            if progress_id and not (idx % 1000):
+                set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                    message=translate(_("Resetting thesaurus top terms...")),
+                                    length=length,
+                                    current=idx)
+            if (term.generic is None) and (term.usage is None):
+                top_terms.add(term)
+        self.top_terms = sorted(top_terms, key=lambda x: x.label)
 
     def get_top_terms(self, extract=None):
         """Get thesaurus top terms"""
@@ -236,7 +290,7 @@ class Thesaurus(ProtectedObjectMixin, Persistent, Contained):
     
     def remove_term(self, term):
         """Remove specified term from thesaurus"""
-        if term.label not in self.terms:
+        if term.__name__ not in self.terms:
             raise ThesaurusTermDeleteException(_("Term not found"))
         if not term.is_deletable():
             raise ThesaurusTermDeleteException(_("Term can't be deleted"))
@@ -253,7 +307,7 @@ class Thesaurus(ProtectedObjectMixin, Persistent, Contained):
             terms.remove(term)
             self.top_terms = terms
         # delete term
-        del self.terms[term.label]
+        del self.terms[term.__name__]
 
     def clear(self):
         """Remove all terms from thesaurus"""
@@ -261,11 +315,18 @@ class Thesaurus(ProtectedObjectMixin, Persistent, Contained):
         self.catalog.reset()
         self.top_terms = []
 
+    def get_term(self, label):
+        """Get term with given label"""
+        terms = self.find_terms(label, exact=True, exact_only=True)
+        return terms[0] if terms else None
+
     def find_terms(self, query=None, extract=None, glob='end', limit=None,  # pylint: disable=too-many-arguments
                    exact=False, exact_only=False, stemmed=False):
         """Find terms matching given criteria"""
         assert exact or (not exact_only)
         terms = []
+        if self.catalog is None:
+            self.init_catalog()
         if exact:
             query_text = translate_string(query, escape_slashes=True,
                                           force_lower=True, spaces=' ')
@@ -420,7 +481,7 @@ class ThesaurusTreeAdapter(ContextAdapter):
 
     def get_root_nodes(self):
         """Thesaurus root nodes getter"""
-        return sorted(self.context.top_terms, key=lambda x: (x.order or 999, x.label))
+        return self.context.top_terms
 
 
 #
@@ -433,6 +494,9 @@ THESAURUS_EXTRACTS_KEY = 'pyams_thesaurus.extracts'
 @factory_config(IThesaurusExtracts)
 class ThesaurusExtractsContainer(BTreeContainer):
     """Thesaurus extracts container"""
+    
+    def has_name(self, name):
+        return any(filter(lambda x: x.name == name, self.values()))
 
 
 @adapter_config(required=IThesaurus,
@@ -574,7 +638,7 @@ class ThesaurusExtractRolesPolicy(ContextAdapter):
 def handle_removed_extract(event):
     """Handle removed extract"""
     thesaurus = get_parent(event.object, IThesaurus)
-    name = event.object.name
+    name = event.object.__name__
     for term in thesaurus.terms.values():
         term.remove_extract(name, check=False)
 

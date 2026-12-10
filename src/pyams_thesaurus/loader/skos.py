@@ -19,11 +19,13 @@ import chardet
 from lxml import etree
 
 from pyams_thesaurus.interfaces.loader import IThesaurusExporter, IThesaurusLoader
+from pyams_thesaurus.interfaces.term import IThesaurusLoaderTerm
+from pyams_thesaurus.interfaces.thesaurus import IThesaurusDescription
 from pyams_thesaurus.loader import BaseThesaurusExporter, BaseThesaurusLoader, \
-    ThesaurusLoaderDescription, ThesaurusLoaderTerm, XMLThesaurusExporterHandler, \
-    XMLThesaurusLoaderHandler
+    XMLThesaurusExporterHandler, XMLThesaurusLoaderHandler
+from pyams_thesaurus.loader.interfaces import ISKOSThesaurusExporterHandler, ISKOSThesaurusLoaderHandler
+from pyams_utils.factory import create_object, factory_config
 from pyams_utils.registry import utility_config
-
 
 __docformat__ = 'restructuredtext'
 
@@ -39,10 +41,18 @@ MAP = '{http://www.w3c.rl.ac.uk/2003/11/21-skos-mapping#}'
 SKOS = '{http://www.w3.org/2004/02/skos/core#}'
 
 
+def get_key(value):
+    """Get an URL-compatible value from the incoming value"""
+    if value is None:
+        return None
+    return value.replace(' ', '_').replace('://', '-').replace('/', '_').replace('\\', '_')
+
+
+@factory_config(ISKOSThesaurusLoaderHandler)
 class SKOSThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
     """SKOS format thesaurus handler"""
 
-    def read(self, data, configuration=None):  # pylint: disable=too-many-branches,too-many-statements,too-many-locals
+    def read(self, data, configuration=None, progress_id=None):  # pylint: disable=too-many-branches,too-many-statements,too-many-locals
         """Thesaurus loader reader"""
         terms = {}
         if configuration is None:
@@ -57,7 +67,7 @@ class SKOSThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
         xml = etree.parse(data, parser=parser)
         root = xml.getroot()
         # check thesaurus scheme
-        description = ThesaurusLoaderDescription()
+        description = create_object(IThesaurusDescription)
         scheme = root.find('.//' + SKOS + 'ConceptScheme')
         if scheme is not None:
             for element in scheme.getchildren():
@@ -80,6 +90,8 @@ class SKOSThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
         # check thesaurus terms
         for concept in root.findall(SKOS + 'Concept'):
             key = concept.attrib.get(RDF + 'about')
+            if key:
+                key = get_key((key))
             label = None
             alt = None
             definition = None
@@ -104,10 +116,16 @@ class SKOSThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
                         used_for.append(term)
                         if term not in terms:
                             # initialize synonym with usage field
-                            terms[term] = ThesaurusLoaderTerm(term, alt='', definition='',
-                                                              note='', generic='',
-                                                              specifics='', associations='',
-                                                              usage=key, used_for=[])
+                            terms[term] = create_object(IThesaurusLoaderTerm,
+                                                        label=term,
+                                                        alt='',
+                                                        definition='',
+                                                        note='',
+                                                        generic='',
+                                                        specifics='',
+                                                        associations='',
+                                                        usage=key,
+                                                        used_for=[])
                         else:
                             terms[term].usage = key
                     else:
@@ -118,17 +136,26 @@ class SKOSThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
                 elif element.tag in (SKOS + 'note', SKOS + 'scopeNote'):
                     note = str(element.text)
                 elif element.tag == SKOS + 'related':
-                    associations.append(str(element.attrib[RDF + 'resource']))
+                    associations.append(get_key(element.attrib[RDF + 'resource']))
                 elif element.tag == SKOS + 'broader':
-                    generic = str(element.attrib[RDF + 'resource'])
+                    generic = get_key(element.attrib[RDF + 'resource'])
                 elif element.tag == SKOS + 'narrower':
-                    specifics.append(str(element.attrib[RDF + 'resource']))
+                    specifics.append(get_key(element.attrib[RDF + 'resource']))
                 elif element.tag == DCT + 'created':
                     created = element.text
             if key not in terms:
-                terms[key] = ThesaurusLoaderTerm(label, alt, definition, note,
-                                                 generic, specifics, associations,
-                                                 usage, used_for, created, modified)
+                terms[key] = create_object(IThesaurusLoaderTerm,
+                                           label=label,
+                                           alt=alt,
+                                           definition=definition,
+                                           note=note,
+                                           generic=generic,
+                                           specifics=specifics,
+                                           associations=associations,
+                                           usage=usage,
+                                           used_for=used_for,
+                                           created=created,
+                                           modified=modified)
             else:
                 # update an already initialized synonym
                 term = terms[key]
@@ -151,9 +178,10 @@ class SKOSThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
 class SKOSThesaurusLoader(BaseThesaurusLoader):
     """SKOS format thesaurus loader"""
 
-    handler = SKOSThesaurusLoaderHandler
+    handler = ISKOSThesaurusLoaderHandler
 
 
+@factory_config(ISKOSThesaurusExporterHandler)
 class SKOSThesaurusExporterHandler(XMLThesaurusExporterHandler):
     """SKOS/RDF format thesaurus export handler"""
 
@@ -232,4 +260,4 @@ class SKOSThesaurusExporterHandler(XMLThesaurusExporterHandler):
 class SKOSThesaurusExporter(BaseThesaurusExporter):
     """SKOS/RDF format thesaurus exporter"""
 
-    handler = SKOSThesaurusExporterHandler
+    handler = ISKOSThesaurusExporterHandler

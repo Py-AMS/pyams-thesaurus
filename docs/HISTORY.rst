@@ -1,6 +1,11 @@
 Changelog
 =========
 
+3.0.0
+-----
+ - updated Python support for versions 3.9 to 3.11
+ - migrated to PyAMS v3
+
 2.3.2
 -----
  - use unique ID instead of name to define thesaurus extract key to avoid errors when using special

@@ -14,9 +14,10 @@
 
 This module provides all terms related management components.
 """
-from zope.interface import alsoProvides
-from zope.location import locate
 
+from zope.interface import alsoProvides
+
+from myams_js.interfaces import IActionUIConfiguration
 from pyams_form.ajax import ajax_form_config
 from pyams_form.button import Buttons, handler
 from pyams_form.field import Fields
@@ -25,31 +26,49 @@ from pyams_form.interfaces.form import IAJAXFormRenderer
 from pyams_layer.interfaces import IPyAMSLayer
 from pyams_security.interfaces.base import VIEW_SYSTEM_PERMISSION
 from pyams_skin.interfaces.view import IModalEditForm
-from pyams_skin.schema.button import ActionButton
+from pyams_skin.schema.button import SubmitButton
 from pyams_skin.viewlet.actions import ContextAddAction
 from pyams_thesaurus.interfaces import MANAGE_THESAURUS_CONTENT_PERMISSION
 from pyams_thesaurus.interfaces.term import IThesaurusTerm
 from pyams_thesaurus.interfaces.thesaurus import IThesaurus
+from pyams_thesaurus.zmi.interfaces import IThesaurusTermsTreeTable
 from pyams_thesaurus.zmi.thesaurus import thesaurus_modal_form_title
-from pyams_thesaurus.zmi.tree import ThesaurusTermsTreeView
 from pyams_utils.adapter import ContextRequestViewAdapter, adapter_config
-from pyams_utils.factory import get_object_factory
+from pyams_utils.dict import camel_dict, merge_dict
+from pyams_utils.factory import create_object, get_object_factory
 from pyams_utils.interfaces.data import IObjectData
 from pyams_utils.traversing import get_parent
 from pyams_viewlet.viewlet import viewlet_config
 from pyams_zmi.form import AdminModalAddForm, AdminModalEditForm
+from pyams_zmi.helper.event import get_json_table_refresh_event, get_json_table_row_delete_event
 from pyams_zmi.interfaces import IAdminLayer
-from pyams_zmi.interfaces.form import IFormTitle, IModalDisplayFormButtons, IModalEditFormButtons, \
-    check_submit_button
+from pyams_zmi.interfaces.form import IFormTitle, IModalEditFormButtons, check_submit_button
+from pyams_zmi.interfaces.table import ITableElementEditor
 from pyams_zmi.interfaces.viewlet import IToolbarViewletManager
+from pyams_zmi.table import TableElementEditor, get_row_id, get_table_id
+from pyams_zmi.ui.button import FormActionUIConfiguration
+from pyams_zmi.ui.table import get_row_data
 
 __docformat__ = 'restructuredtext'
 
 from pyams_thesaurus import _  # pylint: disable=ungrouped-imports
 
 
+def get_table_rows(table, parent, term):
+    """Get table rows for term and its parents"""
+    rows = []
+    for subterm in parent.specifics:
+        row = table.setup_row(subterm)
+        row_data = get_row_data(table, row)
+        if subterm in term.get_parents():
+            row_data['__expanded'] = True
+            row_data['__children'] = get_table_rows(table, subterm, term)
+        rows.append(row_data)
+    return rows
+
+
 @viewlet_config(name='add-term.menu',
-                context=IThesaurus, layer=IAdminLayer, view=ThesaurusTermsTreeView,
+                context=IThesaurus, layer=IAdminLayer, view=IThesaurusTermsTreeTable,
                 manager=IToolbarViewletManager, weight=10,
                 permission=MANAGE_THESAURUS_CONTENT_PERMISSION)
 class ThesaurusTermAddAction(ContextAddAction):
@@ -69,7 +88,7 @@ class ThesaurusTermAddForm(AdminModalAddForm):
     legend = _("New term properties")
 
     fields = Fields(IThesaurusTerm).select('label', 'alt', 'definition', 'note', 'generic',
-                                           'order', 'associations', 'usage', 'extensions',
+                                           'associations', 'usage', 'extensions',
                                            'status', 'created')
     content_factory = IThesaurusTerm
 
@@ -112,21 +131,31 @@ class ThesaurusTermAddFormRenderer(ContextRequestViewAdapter):
         if changes is None:
             return None
         term = IThesaurusTerm(changes)
-        label = term.label.replace("'", "&#039;")
         if term.generic is None:
             return {
-                'status': 'reload'
+                'status': 'success',
+                '@myams.events': [
+                    get_json_table_refresh_event(self.context, self.request, IThesaurusTermsTreeTable)
+                ]
             }
-        return {
+        thesaurus = get_parent(term, IThesaurus)
+        table = create_object(IThesaurusTermsTreeTable, context=thesaurus, request=self.request)
+        table.update()
+        parent = term.get_parents()[-1]
+        return camel_dict({
             'status': 'success',
-            'callbacks': [{
-                'callback': 'MyAMS.thesaurus.tree.findTerm',
-                'options': {
-                    'action': 'add',
-                    'term': label
+            '@myams.events': [{
+                'type': 'datatable:tree:expand',
+                'payload': {
+                    'table_id': get_table_id(table),
+                    'node_id': get_row_id(table, parent),
+                    'rows': get_table_rows(table, parent, term),
+                    'highlight': get_row_id(table, term),
+                    'highlight_duration': 0,
+                    'scroll': True
                 }
             }]
-        }
+        })
 
 
 @adapter_config(required=(IThesaurusTerm, IAdminLayer, IModalEditForm),
@@ -137,12 +166,27 @@ def thesaurus_term_form_title(context, request, form):
     return thesaurus_modal_form_title(thesaurus, request, form)
 
 
+def check_delete_button(form):
+    """Submit button checker"""
+    if not check_submit_button(form):
+        return False
+    return form.context.is_deletable()
+
+
 class IThesaurusTermEditFormButtons(IModalEditFormButtons):
     """Thesaurus term edit form buttons interface"""
 
-    delete = ActionButton(name='delete',
+    delete = SubmitButton(name='delete',
                           title=_("Delete term"),
-                          condition=check_submit_button)
+                          condition=check_delete_button)
+
+
+@adapter_config(required=(IThesaurusTerm, IAdminLayer, IThesaurusTermsTreeTable),
+                provides=ITableElementEditor)
+class ThesaurusTermTableElementEditor(TableElementEditor):
+    """Thesaurus term table element editor"""
+
+    modal_target = True
 
 
 @ajax_form_config(name='properties.html',
@@ -158,19 +202,9 @@ class ThesaurusTermEditForm(AdminModalEditForm):
 
     legend = _("Thesaurus term properties")
 
-    @property
-    def buttons(self):
-        """Buttons getter"""
-        if self.mode == DISPLAY_MODE:
-            return Buttons(IModalDisplayFormButtons)
-        if self.context.is_deletable():
-            buttons = ('delete', 'apply', 'close')
-        else:
-            buttons = ('apply', 'close')
-        return Buttons(IThesaurusTermEditFormButtons).select(*buttons)
-
+    buttons = Buttons(IThesaurusTermEditFormButtons).select('apply', 'delete', 'close')
     fields = Fields(IThesaurusTerm).select('label', 'alt', 'definition', 'note', 'generic',
-                                           'order', 'specifics', 'associations', 'usage',
+                                           'specifics', 'associations', 'usage',
                                            'used_for', 'extracts', 'extensions', 'status',
                                            'created', 'modified')
 
@@ -182,7 +216,7 @@ class ThesaurusTermEditForm(AdminModalEditForm):
         super().update_actions()
         delete_action = self.actions.get('delete')
         if delete_action is not None:
-            delete_action.add_class('btn-danger mr-auto')
+            delete_action.add_class('btn-danger order-first me-auto')
             delete_action.add_class('submit')
             delete_action.object_data = {
                 'ams-click-handler': 'MyAMS.form.submitForm'
@@ -204,12 +238,17 @@ class ThesaurusTermEditForm(AdminModalEditForm):
     def handle_delete(self, action):
         """Delete term"""
         term = IThesaurusTerm(self.context)
+        parent = get_parent(term, IThesaurus) if term.generic is None else term.generic
         thesaurus = get_parent(term, IThesaurus)
         if thesaurus is not None:
+            event = get_json_table_row_delete_event(thesaurus, self.request, IThesaurusTermsTreeTable, term)
             thesaurus.remove_term(term)
             self.finished_state.update({
                 'action': action,
-                'changes': term
+                'changes': {
+                    'parent': parent,
+                    'event': event
+                }
             })
 
     @handler(IThesaurusTermEditFormButtons['apply'])
@@ -289,6 +328,28 @@ class ThesaurusTermEditForm(AdminModalEditForm):
 
 @adapter_config(name='delete',
                 required=(IThesaurusTerm, IAdminLayer, ThesaurusTermEditForm),
+                provides=IActionUIConfiguration)
+class ThesaurusTermDeleteActionUIConfiguration(FormActionUIConfiguration):
+    """Thesaurus term delete action UI configuration"""
+
+    def __init__(self, context, request, form):
+        super().__init__(context, request, form, 'delete')
+
+    button_type = 'submit'
+
+    def get_button_config(self, action):
+        translate = self.request.localizer.translate
+        return merge_dict({
+            "confirm": {
+                "title": translate(_("Delete term?")),
+                "message": translate(_("Do you really want to delete thesaurus term '{form.widgets.label}'?\n"
+                                       "This action cannot be undone!"))
+            }
+        }, super().get_button_config(action))
+
+
+@adapter_config(name='delete',
+                required=(IThesaurusTerm, IAdminLayer, ThesaurusTermEditForm),
                 provides=IAJAXFormRenderer)
 class ThesaurusTermDeleteFormRenderer(ContextRequestViewAdapter):
     """Thesaurus term edit form delete renderer"""
@@ -297,16 +358,15 @@ class ThesaurusTermDeleteFormRenderer(ContextRequestViewAdapter):
         """AJAX edit form renderer on delete action"""
         if changes is None:
             return None
-        term = self.context
-        label = (term.generic or term).label.replace("'", "&#039;")
+        thesaurus = get_parent(changes, IThesaurus)
         translate = self.request.localizer.translate
         return {
             'status': 'success',
-            'message': translate(_("Thesaurus term was deleted successfully.")),
-            'callback': 'MyAMS.thesaurus.tree.removeTerm',
-            'options': {
-                'term': label
-            }
+            '@myams.message': translate(_("Thesaurus term was deleted successfully.")),
+            '@myams.events': [
+                get_json_table_refresh_event(thesaurus, self.request, IThesaurusTermsTreeTable)
+                    if IThesaurus.providedBy(changes) else changes.get('event')
+            ]
         }
 
 
@@ -321,25 +381,18 @@ class ThesaurusTermEditFormRenderer(ContextRequestViewAdapter):
         if changes is None:
             return None
         term = self.context
-        term_changes = changes.get(IThesaurusTerm, ())
-        if self.view.generic_changed or ('order' in term_changes):
-            label = term.label.replace("'", "&#039;")
-            return {
-                'status': 'reload',
-                'postReload': 'MyAMS.thesaurus.tree.findMovedTerm',
-                'postReloadOptions': {
-                    'term': label
+        thesaurus = get_parent(term, IThesaurus)
+        table = create_object(IThesaurusTermsTreeTable, context=thesaurus, request=self.request)
+        table.update()
+        parent = term if term.generic is None else term.get_parents()[-1]
+        return camel_dict({
+            'status': 'success',
+            '@myams.events': [{
+                'type': 'datatable:tree:expand',
+                'payload': {
+                    'table_id': get_table_id(table),
+                    'node_id': get_row_id(table, parent),
+                    'rows': get_table_rows(table, parent, term)
                 }
-            }
-        if ('status' in term_changes) or \
-                ('label' in term_changes) or \
-                ('extensions' in term_changes):
-            label = (term.generic or term).label.replace("'", "&#039;")
-            return {
-                'status': 'callback',
-                'callback': 'MyAMS.thesaurus.tree.updateTerm',
-                'options': {
-                    'term': label
-                }
-            }
-        return None
+            }]
+        })

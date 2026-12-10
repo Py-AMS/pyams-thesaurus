@@ -8,7 +8,8 @@ Introduction
 This package is composed of a set of utility functions, usable into any Pyramid application.
 
     >>> from pprint import pprint, pformat
-    >>> from pyramid.testing import setUp, tearDown, DummyRequest
+    >>> from pyramid.testing import setUp, tearDown
+    >>> from pyams_utils.testing import DummyRequest
     >>> config = setUp(hook_zca=True)
     >>> config.registry.settings['zodbconn.uri'] = 'memory://'
 
@@ -91,6 +92,7 @@ thesaurus terms; several formats are available, the most common being SKOS/RDF:
 
 When the thesaurus is loaded, we can get access to it's description and terms:
 
+    >>> thesaurus.__parent__ = app
     >>> thesaurus.title
     "Th\xe9saurus Naturaliste de l'Office National des For\xeats"
     >>> thesaurus.description
@@ -106,6 +108,8 @@ When the thesaurus is loaded, we can get access to it's description and terms:
 Top terms are those which are at the first level of the hierarchy and don't have any generic
 term and which are parented to themselves:
 
+    >>> thesaurus.reset_terms_parent()
+    >>> thesaurus.reset_top_terms()
     >>> len(thesaurus.top_terms)
     9
 
@@ -113,51 +117,53 @@ term and which are parented to themselves:
     ['Ecologie des esp\xe8ces', 'Environnement', 'Habitat', 'Index g\xe9ographique', 'Intervention humaine',
     'Mots-outils', 'M\xe9thodologie naturaliste', "Protection de l'environnement", "Science de l'environnement"]
 
-    >>> thesaurus.terms.get('Environnement').generic is None
+    >>> environment_term = thesaurus.get_term('Environnement')
+    >>> environment_term.generic is None
     True
 
-    >>> thesaurus.terms.get('Environnement').parent.label
+    >>> environment_term.parent.label
     'Environnement'
 
-    >>> thesaurus.terms.get('Intensification').parent.label
+    >>> intensification_term = thesaurus.get_term('Intensification')
+    >>> intensification_term.parent.label
     'Intervention humaine'
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Intensification').specifics])
+    >>> sorted([term.label for term in intensification_term.specifics])
     []
 
 So a given term can be linked directly to only one generic and zero or more specific terms, to create a hierarchy:
 
-    >>> thesaurus.terms.get('Intensification').generic.label
+    >>> intensification_term.generic.label
     'Surexploitation de la nature'
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Surexploitation de la nature').specifics])
+    >>> sorted([term.label for term in thesaurus.get_term('Surexploitation de la nature').specifics])
     ['Agriculture intensive', 'D\xe9forestation', 'D\xe9gradation du sol', 'D\xe9sertification',
     'Intensification', 'Surp\xeache']
 
 It's then possible to get a term's parents ; result is ordered, from first to last parent:
 
-    >>> [term.label for term in thesaurus.terms.get('Surexploitation de la nature').get_parents()]
+    >>> [term.label for term in thesaurus.get_term('Surexploitation de la nature').get_parents()]
     ['Impact des activit\xe9s humaines', 'Intervention humaine']
 
 The "level" of a term is his depth in the hierarchy
-    >>> thesaurus.terms.get('Surexploitation de la nature').level
+    >>> thesaurus.get_term('Surexploitation de la nature').level
     3
 
 To get "brothers" of a term:
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Surexploitation de la nature').get_siblings()])
+    >>> sorted([term.label for term in thesaurus.get_term('Surexploitation de la nature').get_siblings()])
     ['Anthropisation', 'S\xe9quelle de guerre']
 
 And to get the full sub-hierarchy of a given term:
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Surexploitation de la nature').get_all_children()])
+    >>> sorted([term.label for term in thesaurus.get_term('Surexploitation de la nature').get_all_children()])
     ['Agriculture intensive', 'D\xe9boisement', 'D\xe9forestation', 'D\xe9frichement',
     'D\xe9gradation du sol', 'D\xe9sertification', 'Epuisement du sol', 'Erosion',
     'Intensification', 'Surpat\xfbrage', 'Surp\xeache', 'Tassement du sol']
 
 A term can also be associated to several terms, outside it's hierarchy or not:
 
-    >>> sorted([term.label for term in thesaurus.terms.get('D\xe9forestation').associations])
+    >>> sorted([term.label for term in thesaurus.get_term('D\xe9forestation').associations])
     ['Destruction de l\u2019habitat', 'D\xe9gradation des for\xeats', 'Exploitation foresti\xe8re',
     'For\xeat', "R\xe9duction de l'habitat"]
 
@@ -173,6 +179,7 @@ year by the museum.
     >>> from pyams_thesaurus.loader.config import ThesaurusLoaderConfiguration
 
     >>> thesaurus = Thesaurus()
+    >>> thesaurus.__parent__ = app
 
     >>> config = ThesaurusLoaderConfiguration()
     >>> config.language = 'fr'
@@ -183,8 +190,11 @@ year by the museum.
     ...     config.data = ('sample.xml', data)
     ...     thesaurus.load(config)
 
+    >>> thesaurus.reset_terms_parent()
+    >>> thesaurus.reset_top_terms()
+
     >>> len(thesaurus.terms)
-    273
+    276
     >>> len(thesaurus.top_terms)
     1
 
@@ -202,6 +212,7 @@ it was created by the loader in the previous example; but both methods can be us
 loaders:
 
     >>> thesaurus = Thesaurus()
+    >>> thesaurus.__parent__ = app
 
     >>> config = ThesaurusLoaderConfiguration()
     >>> config.language = 'fr'
@@ -211,6 +222,10 @@ loaders:
     >>> with open(datafile, mode='rb') as data:
     ...     config.data = ('sample.xml', data)
     ...     thesaurus.load(config)
+
+    >>> thesaurus.init_catalog()
+    >>> thesaurus.reset_terms_parent()
+    >>> thesaurus.reset_top_terms()
 
     >>> thesaurus.language
     'en'
@@ -229,21 +244,21 @@ term and which are parented to themselves:
     >>> sorted([term.label for term in thesaurus.get_top_terms()])
     ['Abri', 'Accident du travail', 'Accueil du public', 'Acidification du sol', ..., 'pH', 'test']
 
-    >>> thesaurus.terms.get('Abri').generic is None
+    >>> thesaurus.get_term('Abri').generic is None
     True
 
-    >>> thesaurus.terms.get('Abri').parent.label
+    >>> thesaurus.get_term('Abri').parent.label
     'Abri'
 
-    >>> thesaurus.terms.get('Eclaircie').parent.label
+    >>> thesaurus.get_term('Eclaircie').parent.label
     'Sylviculture'
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Couvert').specifics])
+    >>> sorted([term.label for term in thesaurus.get_term('Couvert').specifics])
     []
 
 Nodes are used to display thesaurus terms tree:
 
-    >>> term = thesaurus.terms.get('Abri')
+    >>> term = thesaurus.get_term('Abri')
     >>> nodes = []
     >>> thesaurus.get_nodes(term, nodes)
     >>> pprint(nodes)
@@ -253,20 +268,20 @@ Nodes are used to display thesaurus terms tree:
                       'icon': 'fas fa-font',
                       'name': 'html',
                       'title': 'Rich text description',
-                      'view': 'http://localhost/++terms++/Abri%20lat%C3%A9ral/html-description.html'}],
+                      'view': 'http://localhost/++terms++/Abri%20.../html-description.html'}],
       'extracts': [],
-      'label': 'Abri latéral',
-      'view': 'http://localhost/++terms++/Abri%20lat%C3%A9ral/properties.html'},
+      'label': 'Abri ...',
+      'view': 'http://localhost/++terms++/Abri%20.../properties.html'},
      {'css_class': 'published',
       'expand': False,
       'extensions': [{'active': False,
                       'icon': 'fas fa-font',
                       'name': 'html',
                       'title': 'Rich text description',
-                      'view': 'http://localhost/++terms++/Abri%20vertical/html-description.html'}],
+                      'view': 'http://localhost/++terms++/Abri%20.../html-description.html'}],
       'extracts': [],
-      'label': 'Abri vertical',
-      'view': 'http://localhost/++terms++/Abri%20vertical/properties.html'}]
+      'label': 'Abri ...',
+      'view': 'http://localhost/++terms++/Abri%20.../properties.html'}]
 
 
 Searching terms requires a catalog:
@@ -285,25 +300,25 @@ Searching terms requires a catalog:
 
 So a given term can be linked directly to only one generic and zero or more specific terms, to create a hierarchy:
 
-    >>> thesaurus.terms.get('Eclaircie').generic.label
+    >>> thesaurus.get_term('Eclaircie').generic.label
     'Soins aux jeunes peuplements'
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Soins aux jeunes peuplements').specifics])
+    >>> sorted([term.label for term in thesaurus.get_term('Soins aux jeunes peuplements').specifics])
     ['D\xe9gagement de plantation', 'D\xe9gagement de semis', 'D\xe9pressage', 'D\xe9tourage',
     'Eclaircie', 'Nettoiement']
 
 It's then possible to get a term's parents; result is ordered, from first to last parent:
 
-    >>> [term.label for term in thesaurus.terms.get('Eclaircie').get_parents()]
+    >>> [term.label for term in thesaurus.get_term('Eclaircie').get_parents()]
     ['Soins aux jeunes peuplements', 'Sylviculture']
 
 The "level" of a term is his depth in the hierarchy
-    >>> thesaurus.terms.get('Eclaircie').level
+    >>> thesaurus.get_term('Eclaircie').level
     3
 
 To get "brothers" of a term:
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Soins aux jeunes peuplements').get_siblings()])
+    >>> sorted([term.label for term in thesaurus.get_term('Soins aux jeunes peuplements').get_siblings()])
     ['Cloisonnement', 'Coupe', "D\xe9signation d'arbres objectif", 'Elagage', 'Emondage', 'Martelage',
     'Populiculture', 'Pr\xe9d\xe9signation', 'Pr\xe9paration de la station', 'Rec\xe9page',
     'R\xe9g\xe9n\xe9ration', "Sylviculture d'arbres", 'Sylviculture de rattrapage', 'Sylviculture douce',
@@ -311,7 +326,7 @@ To get "brothers" of a term:
 
 To get all children of a term's generic:
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Soins aux jeunes peuplements').generic.specifics])
+    >>> sorted([term.label for term in thesaurus.get_term('Soins aux jeunes peuplements').generic.specifics])
     ['Cloisonnement', 'Coupe', "D\xe9signation d'arbres objectif", 'Elagage', 'Emondage', 'Martelage',
     'Populiculture', 'Pr\xe9d\xe9signation', 'Pr\xe9paration de la station', 'Rec\xe9page',
     'R\xe9g\xe9n\xe9ration', 'Soins aux jeunes peuplements', "Sylviculture d'arbres", 'Sylviculture de rattrapage',
@@ -320,7 +335,7 @@ To get all children of a term's generic:
 
 And to get the full sub-hierarchy of a given term:
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Soins aux jeunes peuplements').get_all_children()])
+    >>> sorted([term.label for term in thesaurus.get_term('Soins aux jeunes peuplements').get_all_children()])
     ['D\xe9gagement de plantation', 'D\xe9gagement de semis', 'D\xe9pressage', 'D\xe9pressage avec cloisonnement',
     'D\xe9pressage syst\xe9matique', 'D\xe9tourage', 'Eclaircie', 'Eclaircie par le bas', 'Eclaircie par le haut',
     'Eclaircie pr\xe9coce', 'Eclaircie sanitaire', 'Eclaircie syst\xe9matique', 'Eclaircie syst\xe9matique en ligne',
@@ -330,22 +345,22 @@ And to get the full sub-hierarchy of a given term:
 A term can also be linked to several synonyms; synonyms are stored outside of terms hierarchy.
 Synonyms are always linked to an 'usage' term, which is the official term to use:
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Base de loisir').used_for])
+    >>> sorted([term.label for term in thesaurus.get_term('Base de loisir').used_for])
     ['Base de plein air et de loisir']
 
 Synonyms title includes label of their associated term:
 
-    >>> sorted([term.title for term in thesaurus.terms.get('Base de loisir').used_for])
+    >>> sorted([term.title for term in thesaurus.get_term('Base de loisir').used_for])
     ['Base de loisir [ Base de plein air et de loisir ]']
 
 The reciprocity must be verified:
 
-    >>> thesaurus.terms.get('Base de plein air et de loisir').usage.label
+    >>> thesaurus.get_term('Base de plein air et de loisir').usage.label
     'Base de loisir'
 
 Finally, this kind of thesaurus can provide associations between words:
 
-    >>> sorted([term.label for term in thesaurus.terms.get('Abri').associations])
+    >>> sorted([term.label for term in thesaurus.get_term('Abri').associations])
     ["Coupe d'abri", 'Couvert', 'Plantation sous abri', 'Rayonnement solaire']
 
 
@@ -356,7 +371,7 @@ Extensions are small utilities that can be used to add additional information on
 term. For example, an extension called *html* is provided by *PyAMS_thesaurus* package to
 add an additional HTML text on any term:
 
-    >>> term = thesaurus.terms.get('Abri')
+    >>> term = thesaurus.get_term('Abri')
     >>> term.extensions = {'html'}
 
 When an extension is added to a term, the *target* marker interface of this extension is
@@ -388,7 +403,7 @@ The main rule concerning the association between terms and extracts is that a te
 associated with an extract only if it's generic term is also associated with it, and so
 recursively.
 
-    >>> term = thesaurus.terms.get('Soins aux jeunes peuplements')
+    >>> term = thesaurus.get_term('Soins aux jeunes peuplements')
     >>> sorted([t.label for t in term.generic.specifics])
     ['Cloisonnement', 'Coupe', "D\xe9signation d'arbres objectif", 'Elagage', 'Emondage', 'Martelage',
     'Populiculture', 'Pr\xe9d\xe9signation', 'Pr\xe9paration de la station', 'Rec\xe9page',
@@ -429,7 +444,7 @@ Resetting a term's extracts afterwards also reset extracts of it's specific term
 
 Updating a term's extracts also updates it's synonyms extracts:
 
-    >>> term = thesaurus.terms.get('Base de loisir')
+    >>> term = thesaurus.get_term('Base de loisir')
     >>> term.extracts
     set()
     >>> [t.extracts for t in term.used_for]
@@ -504,11 +519,12 @@ existing thesaurus:
     ...     config.data = ('sample.xml', data)
     ...     thesaurus.merge(config)
 
+    >>> thesaurus.init_catalog()
     >>> len(thesaurus.terms)
-    5050
+    5453
 
     >>> len(thesaurus.top_terms)
-    352
+    473
 
 
 Exporting thesaurus
@@ -552,7 +568,7 @@ Removing terms from thesaurus
 You can always remove a term from a thesaurus, but only if he doesn't have any specific term
 and if it is not used as index key into a catalog:
 
-    >>> term = thesaurus.terms.get('Base de loisir')
+    >>> term = thesaurus.get_term('Base de loisir')
     >>> term.is_deletable()
     False
 
@@ -561,14 +577,12 @@ and if it is not used as index key into a catalog:
     ...
     pyams_thesaurus.interfaces.ThesaurusTermDeleteException: Term can't be deleted
 
-    >>> 'Effet direct' in thesaurus.terms
-    True
-    >>> term = thesaurus.terms.get('Effet direct')
+    >>> term = thesaurus.get_term('Effet direct')
     >>> term.is_deletable()
     True
     >>> thesaurus.remove_term(term)
-    >>> 'Effet direct' in thesaurus.terms
-    False
+    >>> thesaurus.get_term('Effet direct') is None
+    True
 
 
 Using thesaurus schema fields
@@ -589,7 +603,7 @@ PyAMS_thesaurus package provides several field types which can bo used to provid
     ...     term = FieldProperty(IThesaurusTest['term'])
     ...     terms = FieldProperty(IThesaurusTest['terms'])
 
-    >>> term = thesaurus.terms.get('Base de loisir')
+    >>> term = thesaurus.get_term('Base de loisir')
     >>> test = ThesaurusTest()
     >>> test.term = term
     >>> test.term

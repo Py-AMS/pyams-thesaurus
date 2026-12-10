@@ -32,12 +32,12 @@ from pyams_utils.registry import query_utility
              renderer='json', xhr=True)
 def find_terms(request):
     """Find terms matching given query"""
-    thesaurus_name = request.params.get('thesaurus_name')
+    thesaurus_name = request.get_param('thesaurus_name')
     thesaurus = query_utility(IThesaurus, name=thesaurus_name)
     if thesaurus is None:
         return []
-    query = request.params.get('term')
-    extract_name = request.params.get('extract_name')
+    query = request.get_param('term')
+    extract_name = request.get_param('extract_name')
     try:
         return [
             {

@@ -17,11 +17,13 @@ This module defines management components of thesaurus term HTML extension.
 
 from pyams_form.ajax import ajax_form_config
 from pyams_form.field import Fields
+from pyams_form.interfaces.form import IFormContent
 from pyams_layer.interfaces import IPyAMSLayer
 from pyams_security.interfaces.base import VIEW_SYSTEM_PERMISSION
 from pyams_thesaurus.extension.html import IThesaurusTermHTMLInfo, IThesaurusTermHTMLTarget
 from pyams_thesaurus.zmi.extension import ThesaurusTermExtensionEditForm
-
+from pyams_utils.adapter import adapter_config
+from pyams_zmi.interfaces import IAdminLayer
 
 __docformat__ = 'restructuredtext'
 
@@ -40,5 +42,8 @@ class ThesaurusTermHTMLDescriptionEditForm(ThesaurusTermExtensionEditForm):
 
     fields = Fields(IThesaurusTermHTMLInfo)
 
-    def get_content(self):
-        return IThesaurusTermHTMLInfo(self.context)
+
+@adapter_config(required=(IThesaurusTermHTMLTarget, IAdminLayer, ThesaurusTermHTMLDescriptionEditForm),
+                provides=IFormContent)
+def thesaurus_term_html_description_form_content(context, request, view):
+    return IThesaurusTermHTMLInfo(context)

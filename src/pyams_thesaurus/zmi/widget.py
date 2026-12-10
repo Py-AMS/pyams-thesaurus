@@ -25,6 +25,7 @@ from zope.schema.fieldproperty import FieldProperty
 from zope.schema.interfaces import ITitledTokenizedTerm
 from zope.schema.vocabulary import SimpleTerm
 
+from myams_js.interfaces import IUIConfiguration
 from pyams_form.browser.select import SelectWidget
 from pyams_form.converter import SequenceDataConverter
 from pyams_form.interfaces import IDataConverter
@@ -38,9 +39,12 @@ from pyams_thesaurus.schema import IThesaurusTermField, IThesaurusTermsListField
 from pyams_thesaurus.zmi.interfaces import IThesaurusTermWidget, IThesaurusTermsListWidget, \
     IThesaurusTermsTreeWidget
 from pyams_utils.adapter import adapter_config
+from pyams_utils.dict import merge_dict
 from pyams_utils.registry import query_utility
 from pyams_utils.traversing import get_parent
 from pyams_utils.zodb import volatile_property
+from pyams_zmi.interfaces import IAdminLayer
+from pyams_zmi.ui.widget import BaseWidgetUIConfiguration, SelectWidgetUIConfiguration
 
 __docformat__ = 'restructuredtext'
 
@@ -119,6 +123,13 @@ class ThesaurusWidgetMixin:  # pylint: disable=no-member
             'thesaurus_name': self.thesaurus_name,
             'extract_name': self.extract_name
         })
+    
+    @property
+    def ajax_url(self):
+        """AJAX URL getter"""
+        base_url = self.request.registry.settings.get(f'{REST_TERMS_SEARCH_ROUTE}_route.path',
+                                                      REST_TERMS_SEARCH_PATH)
+        return f'{base_url}?thesaurus_name={self.thesaurus_name}&extract_name={self.extract_name or ''}&term={{query}}'
 
 
 #
@@ -170,12 +181,6 @@ class ThesaurusTermWidget(ThesaurusWidgetMixin, SelectWidget):
 
     placeholder = _("No selected term")
 
-    @property
-    def ajax_url(self):
-        """AJAX URL getter"""
-        return self.request.registry.settings.get(f'{REST_TERMS_SEARCH_ROUTE}_route.path',
-                                                  REST_TERMS_SEARCH_PATH)
-
     _thesaurus_name = FieldProperty(IThesaurusTermWidget['thesaurus_name'])
     extract_name = FieldProperty(IThesaurusTermWidget['extract_name'])
 
@@ -185,6 +190,12 @@ class ThesaurusTermWidget(ThesaurusWidgetMixin, SelectWidget):
 def ThesaurusTermFieldWidget(field, request):  # pylint: disable=invalid-name
     """Thesaurus term field widget factory"""
     return FieldWidget(field, ThesaurusTermWidget(request))
+
+
+@adapter_config(required=(IThesaurusTermWidget, IAdminLayer),
+                provides=IUIConfiguration)
+class ThesaurusTermWidgetUIConfiguration(SelectWidgetUIConfiguration):
+    """Thesaurus term widget UI configuration"""
 
 
 #
@@ -231,13 +242,7 @@ class ThesaurusTermsListWidget(ThesaurusWidgetMixin, SelectWidget):
 
     placeholder = _("No selected term")
     multiple = 'multiple'
-
-    @property
-    def ajax_url(self):
-        """AJAX URL getter"""
-        return self.request.registry.settings.get(f'{REST_TERMS_SEARCH_ROUTE}_route.path',
-                                                  REST_TERMS_SEARCH_PATH)
-
+    
     _thesaurus_name = FieldProperty(IThesaurusTermsListWidget['thesaurus_name'])
     extract_name = FieldProperty(IThesaurusTermsListWidget['extract_name'])
 
@@ -247,6 +252,21 @@ class ThesaurusTermsListWidget(ThesaurusWidgetMixin, SelectWidget):
 def ThesaurusTermsListFieldWidget(field, request):  # pylint: disable=invalid-name
     """Thesaurus terms list field widget factory"""
     return FieldWidget(field, ThesaurusTermsListWidget(request))
+
+
+@adapter_config(required=(IThesaurusTermsListWidget, IAdminLayer),
+                provides=IUIConfiguration)
+class ThesaurusTermsListWidgetUIConfiguration(SelectWidgetUIConfiguration):
+    """Thesaurus terms list widget UI configuration"""
+
+    def to_ui_config(self, **kwargs):
+        return merge_dict({
+            'props': {
+                'multiple': True,
+                'multi_list': True,
+                'value_type': 'array'
+            }
+        }, super().to_ui_config(**kwargs))
 
 
 @implementer_only(IThesaurusTermsTreeWidget)
@@ -259,8 +279,7 @@ class ThesaurusTermsTreeWidget(ThesaurusTermsListWidget):
         thesaurus = self.thesaurus
         if thesaurus is None:
             return ()
-        return sorted(thesaurus.get_top_terms(extract=self.extract_name),
-                      key=lambda x: (x.order or 999, x.label))
+        return thesaurus.get_top_terms(extract=self.extract_name)
 
     def get_subterms(self, term):
         """Get sub-terms from given term"""
@@ -274,3 +293,40 @@ class ThesaurusTermsTreeWidget(ThesaurusTermsListWidget):
 def ThesaurusTermsTreeFieldWidget(field, request):  # pylint: disable=invalid-name
     """Thesaurus terms tree field widget factory"""
     return FieldWidget(field, ThesaurusTermsTreeWidget(request))
+
+
+@adapter_config(required=(IThesaurusTermsTreeWidget, IAdminLayer),
+                provides=IUIConfiguration)
+class ThesaurusTermsTreeWidgetUIConfiguration(BaseWidgetUIConfiguration):
+    """Thesaurus terms tree widget UI configuration"""
+
+    widget_type = 'form.tree-select'
+
+    def get_subterms(self, parent):
+        """Get sub-terms from given parent term"""
+        for subterm in parent.specifics:
+            if (not self.context.extract_name) or (self.context.extract_name in subterm.extracts):
+                if subterm.status != STATUS_ARCHIVED:
+                    yield {
+                        'value': subterm.label,
+                        'label': subterm.alt or subterm.label,
+                        'nodes': list(self.get_subterms(subterm))
+                    }
+
+    def to_ui_config(self, **kwargs):
+        return merge_dict({
+            'props': {
+                'multiple': True,
+                'multi_list': True,
+                'value_type': 'array',
+                'collapsed': False
+            },
+            'options': [
+                {
+                    'value': term.label,
+                    'label': term.alt or term.label,
+                    'nodes': list(self.get_subterms(term))
+                }
+                for term in self.context.top_terms
+            ]
+        }, super().to_ui_config(**kwargs))

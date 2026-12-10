@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PyAMS_thesaurus 1.0\n"
-"POT-Creation-Date: 2023-12-05 11:44+0100\n"
+"POT-Creation-Date: 2026-10-29 13:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Thierry Florac <tflorac@ulthar.net>\n"
 "Language-Team: FRENCH <FR@li.org>\n"
@@ -11,180 +11,289 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Lingua 4.14\n"
 
-#: src/pyams_thesaurus/include.py:43
+#: src/pyams_thesaurus/include.py:41
 msgid "Create thesaurus"
 msgstr "Créer un thésaurus"
 
-#: src/pyams_thesaurus/include.py:47
+#: src/pyams_thesaurus/include.py:45
 msgid "Manage thesaurus properties"
 msgstr "Gérer les propriétés d'un thésaurus"
 
-#: src/pyams_thesaurus/include.py:51
+#: src/pyams_thesaurus/include.py:49
 msgid "Manage thesaurus content"
 msgstr "Gérer le contenu d'un thésaurus"
 
-#: src/pyams_thesaurus/include.py:55
+#: src/pyams_thesaurus/include.py:53
 msgid "Manage thesaurus extract"
 msgstr "Gérer les extraits d'un thésaurus"
 
-#: src/pyams_thesaurus/include.py:69
+#: src/pyams_thesaurus/include.py:67
 msgid "Thesaurus administrator (role)"
 msgstr "Administrateur de thésaurus (rôle)"
 
-#: src/pyams_thesaurus/include.py:82
+#: src/pyams_thesaurus/include.py:80
 msgid "Thesaurus content manager (role)"
 msgstr "Gestionnaire de thésaurus (rôle)"
 
-#: src/pyams_thesaurus/include.py:95
+#: src/pyams_thesaurus/include.py:93
 msgid "Thesaurus extract manager (role)"
 msgstr "Gestionnaire d'extrait de thésaurus (rôle)"
 
-#: src/pyams_thesaurus/thesaurus.py:231
+#: src/pyams_thesaurus/thesaurus.py:158
+msgid "Updating thesaurus catalog..."
+msgstr "Mise à jour du catalogue..."
+
+#: src/pyams_thesaurus/thesaurus.py:188
+msgid "Creating transaction savepoint..."
+msgstr "Création d'un point de sauvegarde..."
+
+#: src/pyams_thesaurus/thesaurus.py:205
+msgid "Merging terms into thesaurus..."
+msgstr "Importation des termes dans le thésaurus..."
+
+#: src/pyams_thesaurus/thesaurus.py:233 src/pyams_thesaurus/thesaurus.py:238
+msgid "Resetting thesaurus terms parents..."
+msgstr "Réinitialisation du graphe des termes du thésaurus..."
+
+#: src/pyams_thesaurus/thesaurus.py:265 src/pyams_thesaurus/thesaurus.py:270
+msgid "Resetting thesaurus top terms..."
+msgstr "Recherche des termes de premier niveau..."
+
+#: src/pyams_thesaurus/thesaurus.py:294
 msgid "Term not found"
 msgstr "Ce terme est introuvable."
 
-#: src/pyams_thesaurus/thesaurus.py:233
+#: src/pyams_thesaurus/thesaurus.py:296
 msgid "Term can't be deleted"
 msgstr "Ce terme ne peut pas être supprimé."
 
-#: src/pyams_thesaurus/thesaurus.py:349 src/pyams_thesaurus/zmi/extract.py:248
-#: src/pyams_thesaurus/zmi/extract.py:339
-#: src/pyams_thesaurus/zmi/extract.py:410
+#: src/pyams_thesaurus/thesaurus.py:420
 #, python-format
 msgid "Thesaurus: {}"
 msgstr "Thésaurus : {}"
 
-#: src/pyams_thesaurus/term.py:481 src/pyams_thesaurus/zmi/term.py:156
+#: src/pyams_thesaurus/term.py:483 src/pyams_thesaurus/zmi/term.py:201
 #, python-format
 msgid "Term: {}"
 msgstr "Terme : {}"
 
-#: src/pyams_thesaurus/zmi/tree.py:75
+#: src/pyams_thesaurus/loader/__init__.py:142
+msgid "Creating new thesaurus terms..."
+msgstr "Création des nouveaux termes du thésaurus..."
+
+#: src/pyams_thesaurus/loader/__init__.py:160
+msgid "Updating thesaurus terms associations..."
+msgstr "Mise à jour des associations entre les termes du thésaurus..."
+
+#: src/pyams_thesaurus/loader/taxref.py:62
+msgid "Loading CSV: reading input file..."
+msgstr "Chargement CSV : lecture du fichier d'entrée..."
+
+#: src/pyams_thesaurus/zmi/tree.py:92
 msgid "Terms tree"
 msgstr "Termes"
 
-#: src/pyams_thesaurus/zmi/tree.py:99
+#: src/pyams_thesaurus/zmi/tree.py:105 src/pyams_thesaurus/zmi/tree.py:106
+#: src/pyams_thesaurus/zmi/test.py:48
+msgid "Thesaurus terms"
+msgstr "Termes du thésaurus"
+
+#: src/pyams_thesaurus/zmi/tree.py:283
+msgid "Search term"
+msgstr "Rechercher un terme"
+
+#: src/pyams_thesaurus/zmi/tree.py:284
+msgid "Search a term..."
+msgstr "Rechercher un terme..."
+
+#: src/pyams_thesaurus/zmi/tree.py:451
+msgid "Label"
+msgstr "Libellé"
+
+#: src/pyams_thesaurus/zmi/tree.py:499
 msgid "Terms tree view"
 msgstr "Arborescence des termes"
 
-#: src/pyams_thesaurus/zmi/tree.py:242 src/pyams_thesaurus/zmi/tree.py:253
-msgid "Import terms"
-msgstr "Importer des termes"
+#: src/pyams_thesaurus/zmi/tree.py:612
+msgid "Missing node ID parameter"
+msgstr "ID de noeud manquant"
 
-#: src/pyams_thesaurus/zmi/tree.py:256 src/pyams_thesaurus/zmi/tree.py:338
-msgid "Cancel"
-msgstr "Annuler"
+#: src/pyams_thesaurus/zmi/tree.py:618
+msgid "Invalid node ID parameter"
+msgstr "ID de noeud invalide"
 
-#: src/pyams_thesaurus/zmi/tree.py:265
-msgid "Import new terms"
-msgstr "Import de nouveaux termes"
+#: src/pyams_thesaurus/zmi/tree.py:624
+msgid "This node is not a child of the current context"
+msgstr "Ce terme n'est pas un enfant du contexte actuel"
 
-#: src/pyams_thesaurus/zmi/tree.py:266
-msgid "Terms import settings"
-msgstr "Paramètres de l'import"
+#: src/pyams_thesaurus/zmi/tree.py:631
+msgid "Old parent is not a child of the current context"
+msgstr "L'ancien parent n'est pas un enfant du contexte actuel"
 
-#: src/pyams_thesaurus/zmi/tree.py:277 src/pyams_thesaurus/zmi/tree.py:280
-msgid "-- automatic detection -- (if available)"
-msgstr "-- détection automatique --  (si disponible)"
+#: src/pyams_thesaurus/zmi/tree.py:636
+msgid "Old parent is not a parent of the current node"
+msgstr "L'ancien parent n'est pas un parent du noeud actuel"
 
-#: src/pyams_thesaurus/zmi/tree.py:324
-msgid "Export terms"
-msgstr "Exporter les termes"
+#: src/pyams_thesaurus/zmi/tree.py:642
+msgid "New parent is not a site container"
+msgstr "Le nouveau parent n'est pas un conteneur de site"
 
-#. Default: Export terms
-#: src/pyams_thesaurus/zmi/tree.py:335
-msgid "terms-export-button"
-msgstr "Exporter les termes"
+#: src/pyams_thesaurus/zmi/tree.py:648
+msgid "New parent is not a child of the current context"
+msgstr "Le nouveau parent n'est pas un enfant du contexte actuel"
 
-#. Default: Export terms
-#: src/pyams_thesaurus/zmi/tree.py:348
-msgid "terms-export-title"
-msgstr "Export des termes"
+#: src/pyams_thesaurus/zmi/tree.py:653
+msgid "Can't reparent object to one of it's children"
+msgstr "Il est impossible de rattacher un objet à l'un de ses enfants"
 
-#: src/pyams_thesaurus/zmi/tree.py:349
-msgid "Terms export settings"
-msgstr "Paramètres de l'export"
+#: src/pyams_thesaurus/zmi/tree.py:781
+msgid "Confirm reordering"
+msgstr "Confirmer le réordonnancement"
 
-#: src/pyams_thesaurus/zmi/extract.py:107
+#: src/pyams_thesaurus/zmi/tree.py:783
+msgid "Are you sure you want to reset the alphabetical terms order?"
+msgstr ""
+"Êtes-vous sûr de vouloir réinitialiser l'ordre alphabétique des termes ?"
+
+#: src/pyams_thesaurus/zmi/tree.py:793
+msgid "Reset terms alphabetic order"
+msgstr "Réinitialiser l'ordre alphabétique"
+
+#: src/pyams_thesaurus/zmi/tree.py:812 src/pyams_thesaurus/zmi/loader.py:117
+#, python-format
+msgid "Thesaurus '{thesaurus}'"
+msgstr "Thésaurus '{thesaurus}'"
+
+#: src/pyams_thesaurus/zmi/tree.py:821
+#, python-format
+msgid "Thesaurus '{thesaurus}' terms reordering"
+msgstr "Thésaurus '{thesaurus}': réordonnancement des termes"
+
+#: src/pyams_thesaurus/zmi/tree.py:863
+msgid "Reordering terms..."
+msgstr "Réordonnancement des termes..."
+
+#: src/pyams_thesaurus/zmi/extract.py:123
 msgid "Thesaurus extracts"
 msgstr "Extraits du thésaurus"
 
-#: src/pyams_thesaurus/zmi/extract.py:126
+#: src/pyams_thesaurus/zmi/extract.py:142
 msgid "Display extract terms"
 msgstr "Afficher les termes de l'extrait"
 
-#: src/pyams_thesaurus/zmi/extract.py:159
+#: src/pyams_thesaurus/zmi/extract.py:200
+#: src/pyams_thesaurus/zmi/extract.py:229
 msgid "Show/hide extract"
 msgstr "Afficher/masquer l'extrait"
 
-#: src/pyams_thesaurus/zmi/extract.py:205
+#: src/pyams_thesaurus/zmi/extract.py:303
 msgid "Another extract is already registered with this name!"
 msgstr "Un autre extrait est déjà enregistré sous ce nom !"
 
-#: src/pyams_thesaurus/zmi/extract.py:234
+#: src/pyams_thesaurus/zmi/extract.py:338
 msgid "Add extract"
 msgstr "Ajouter un extrait"
 
-#: src/pyams_thesaurus/zmi/extract.py:250
+#: src/pyams_thesaurus/zmi/extract.py:346
 msgid "New thesaurus extract"
 msgstr "Nouvel extrait du thésaurus"
 
-#: src/pyams_thesaurus/zmi/extract.py:259
+#: src/pyams_thesaurus/zmi/extract.py:355
+#: src/pyams_thesaurus/zmi/extract.py:391
 msgid "New extract properties"
 msgstr "Propriétés du nouvel extrait"
 
-#: src/pyams_thesaurus/zmi/extract.py:279
-#: src/pyams_thesaurus/zmi/extract.py:294
+#: src/pyams_thesaurus/zmi/extract.py:376
 msgid "Clone thesaurus extract"
 msgstr "Dupliquer l'extrait"
 
-#: src/pyams_thesaurus/zmi/extract.py:341
-#: src/pyams_thesaurus/zmi/extract.py:412
+#: src/pyams_thesaurus/zmi/extract.py:431
+#: src/pyams_thesaurus/zmi/extract.py:505
 #, python-format
 msgid "Thesaurus extract: {}"
 msgstr "Extrait du thésaurus : {}"
 
-#: src/pyams_thesaurus/zmi/extract.py:343
+#: src/pyams_thesaurus/zmi/extract.py:433
 msgid "Extract properties"
 msgstr "Propriétés de l'extrait"
 
-#: src/pyams_thesaurus/zmi/extract.py:382
+#: src/pyams_thesaurus/zmi/extract.py:480
 msgid "Extract roles"
 msgstr "Rôles de l'extrait"
 
-#: src/pyams_thesaurus/zmi/extract.py:414
+#: src/pyams_thesaurus/zmi/extract.py:507
+#: src/pyams_thesaurus/zmi/templates/extract-terms.pt:2
+#: src/pyams_thesaurus/interfaces/thesaurus.py:231
 msgid "Extract terms"
 msgstr "Termes de l'extrait"
 
-#: src/pyams_thesaurus/zmi/__init__.py:71
+#: src/pyams_thesaurus/zmi/__init__.py:75
 msgid "Thesaurus container"
 msgstr "Thésaurus"
 
-#: src/pyams_thesaurus/zmi/__init__.py:88
+#: src/pyams_thesaurus/zmi/__init__.py:102
 msgid "Thesaurus"
 msgstr "Thésaurus"
 
-#: src/pyams_thesaurus/zmi/__init__.py:142
-#: src/pyams_thesaurus/zmi/__init__.py:186
+#: src/pyams_thesaurus/zmi/__init__.py:156
+#: src/pyams_thesaurus/zmi/__init__.py:228
 msgid "Thesaurus list"
 msgstr "Liste des thésaurus"
 
-#: src/pyams_thesaurus/zmi/__init__.py:188
+#: src/pyams_thesaurus/zmi/__init__.py:192
+msgid "Terms"
+msgstr "Nb termes"
+
+#: src/pyams_thesaurus/zmi/__init__.py:230
 msgid "List of thesaurus"
 msgstr "Liste des thésaurus"
 
-#: src/pyams_thesaurus/zmi/__init__.py:217
-#: src/pyams_thesaurus/zmi/thesaurus.py:214
+#: src/pyams_thesaurus/zmi/__init__.py:251
+#: src/pyams_thesaurus/zmi/thesaurus.py:213
 msgid "Properties"
 msgstr "Propriétés"
 
-#: src/pyams_thesaurus/zmi/__init__.py:228
+#: src/pyams_thesaurus/zmi/__init__.py:262
 msgid "Thesaurus manager properties"
 msgstr "Propriétés du gestionnaire de thésaurus"
 
-#: src/pyams_thesaurus/zmi/test.py:48
-msgid "Thesaurus terms"
-msgstr "Termes du thésaurus"
+#: src/pyams_thesaurus/zmi/loader.py:66 src/pyams_thesaurus/zmi/loader.py:77
+msgid "Import terms"
+msgstr "Importer des termes"
+
+#: src/pyams_thesaurus/zmi/loader.py:80 src/pyams_thesaurus/zmi/loader.py:180
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/pyams_thesaurus/zmi/loader.py:89
+msgid "Import new terms"
+msgstr "Import de nouveaux termes"
+
+#: src/pyams_thesaurus/zmi/loader.py:90
+msgid "Terms import settings"
+msgstr "Paramètres de l'import"
+
+#: src/pyams_thesaurus/zmi/loader.py:103 src/pyams_thesaurus/zmi/loader.py:106
+msgid "-- automatic detection -- (if available)"
+msgstr "-- détection automatique --  (si disponible)"
+
+#: src/pyams_thesaurus/zmi/loader.py:166
+msgid "Export terms"
+msgstr "Exporter les termes"
+
+#. Default: Export terms
+#: src/pyams_thesaurus/zmi/loader.py:177
+msgid "terms-export-button"
+msgstr "Exporter les termes"
+
+#. Default: Export terms
+#: src/pyams_thesaurus/zmi/loader.py:190
+msgid "terms-export-title"
+msgstr "Export des termes"
+
+#: src/pyams_thesaurus/zmi/loader.py:191
+msgid "Terms export settings"
+msgstr "Paramètres de l'export"
 
 #: src/pyams_thesaurus/zmi/test.py:76
 msgid "Test thesaurus widgets"
@@ -198,135 +307,148 @@ msgstr "Test d'utilisation du thésaurus"
 msgid "Thesaurus widget test"
 msgstr "Test de widgets du thésaurus"
 
-#: src/pyams_thesaurus/zmi/thesaurus.py:85
+#: src/pyams_thesaurus/zmi/thesaurus.py:84
 msgid "Another thesaurus is already registered with this name!"
 msgstr "Un autre thésaurus est déjà enregistré sous ce nom !"
 
-#: src/pyams_thesaurus/zmi/thesaurus.py:93
+#: src/pyams_thesaurus/zmi/thesaurus.py:92
 msgid "New thesaurus properties"
 msgstr "Propriétés du nouveau thésaurus"
 
-#: src/pyams_thesaurus/zmi/thesaurus.py:125
+#: src/pyams_thesaurus/zmi/thesaurus.py:124
 msgid "Add thesaurus"
 msgstr "Ajouter un thésaurus"
 
-#: src/pyams_thesaurus/zmi/thesaurus.py:135
+#: src/pyams_thesaurus/zmi/thesaurus.py:134
 msgid "New thesaurus"
 msgstr "Nouveau thésaurus"
 
-#: src/pyams_thesaurus/zmi/thesaurus.py:156
+#: src/pyams_thesaurus/zmi/thesaurus.py:155
 msgid "Clone thesaurus"
 msgstr "Dupliquer le thésaurus"
 
-#: src/pyams_thesaurus/zmi/thesaurus.py:171
+#: src/pyams_thesaurus/zmi/thesaurus.py:170
 msgid "Create thesaurus clone"
 msgstr "Duplication d'un thésaurus"
 
-#: src/pyams_thesaurus/zmi/thesaurus.py:223
+#: src/pyams_thesaurus/zmi/thesaurus.py:222
 msgid "Thesaurus properties"
 msgstr "Propriétés du thésaurus"
 
-#: src/pyams_thesaurus/zmi/term.py:57
+#: src/pyams_thesaurus/zmi/term.py:77
 msgid "Add term"
 msgstr "Ajouter un terme"
 
-#: src/pyams_thesaurus/zmi/term.py:67
+#: src/pyams_thesaurus/zmi/term.py:87
 msgid "New term"
 msgstr "Nouveau terme"
 
-#: src/pyams_thesaurus/zmi/term.py:68
+#: src/pyams_thesaurus/zmi/term.py:88
 msgid "New term properties"
 msgstr "Propriétés du nouveau terme"
 
-#: src/pyams_thesaurus/zmi/term.py:143
+#: src/pyams_thesaurus/zmi/term.py:180
 msgid "Delete term"
 msgstr "Supprimer le terme"
 
-#: src/pyams_thesaurus/zmi/term.py:158
+#: src/pyams_thesaurus/zmi/term.py:203
 msgid "Thesaurus term properties"
 msgstr "Propriétés d'un terme"
 
-#: src/pyams_thesaurus/zmi/term.py:305
+#: src/pyams_thesaurus/zmi/term.py:344
+msgid "Delete term?"
+msgstr "Supprimer le terme ?"
+
+#: src/pyams_thesaurus/zmi/term.py:345
+msgid ""
+"Do you really want to delete thesaurus term '{form.widgets.label}'?\n"
+"This action cannot be undone!"
+msgstr ""
+"Êtes-vous sûr de vouloir supprimer le terme '{form.widgets.label}' du "
+"thésaurus ?\n"
+"Cette action est irréversible !"
+
+#: src/pyams_thesaurus/zmi/term.py:365
 msgid "Thesaurus term was deleted successfully."
 msgstr "Le terme a été supprimé du thésaurus"
 
-#: src/pyams_thesaurus/zmi/widget.py:173 src/pyams_thesaurus/zmi/widget.py:229
+#: src/pyams_thesaurus/zmi/widget.py:182 src/pyams_thesaurus/zmi/widget.py:243
 msgid "No selected term"
 msgstr "Aucun terme sélectionné"
 
-#: src/pyams_thesaurus/zmi/templates/terms-tree.pt:19
+#: src/pyams_thesaurus/zmi/templates/terms-tree.pt:21
 msgid "Search term..."
 msgstr "Rechercher un terme..."
 
-#: src/pyams_thesaurus/interfaces/loader.py:40
-#: src/pyams_thesaurus/interfaces/thesaurus.py:71
-#: src/pyams_thesaurus/interfaces/thesaurus.py:230
+#: src/pyams_thesaurus/interfaces/loader.py:41
+#: src/pyams_thesaurus/interfaces/thesaurus.py:72
+#: src/pyams_thesaurus/interfaces/thesaurus.py:253
 msgid "Thesaurus name"
 msgstr "Nom du thésaurus"
 
-#: src/pyams_thesaurus/interfaces/loader.py:41
+#: src/pyams_thesaurus/interfaces/loader.py:42
 msgid "Name of the registered thesaurus"
 msgstr "Nom sous lequel le thésaurus sera enregistré"
 
-#: src/pyams_thesaurus/interfaces/loader.py:44
+#: src/pyams_thesaurus/interfaces/loader.py:45
 msgid "Input data"
 msgstr "Données à importer"
 
-#: src/pyams_thesaurus/interfaces/loader.py:45
+#: src/pyams_thesaurus/interfaces/loader.py:46
 msgid "Input file containing thesaurus data"
 msgstr "Fichier contenant les données du thésaurus à importer"
 
-#: src/pyams_thesaurus/interfaces/loader.py:48
+#: src/pyams_thesaurus/interfaces/loader.py:49
 msgid "File format"
 msgstr "Format du fichier"
 
-#: src/pyams_thesaurus/interfaces/loader.py:49
+#: src/pyams_thesaurus/interfaces/loader.py:50
 msgid "This list contains available thesauri loaders"
 msgstr ""
 "Sélectionner le format de fichier dans la liste des formats pris en charge"
 
-#: src/pyams_thesaurus/interfaces/loader.py:53
+#: src/pyams_thesaurus/interfaces/loader.py:54
 msgid "Import synonyms?"
 msgstr "Importer les synonymes"
 
-#: src/pyams_thesaurus/interfaces/loader.py:54
+#: src/pyams_thesaurus/interfaces/loader.py:55
 msgid "If 'No', synonyms will not be imported into loaded thesaurus"
 msgstr "Si 'non', les synonymes ne seront pas importés dans le thésaurus"
 
-#: src/pyams_thesaurus/interfaces/loader.py:59
+#: src/pyams_thesaurus/interfaces/loader.py:60
 msgid "Content language"
 msgstr "Langue du contenu"
 
-#: src/pyams_thesaurus/interfaces/loader.py:60
+#: src/pyams_thesaurus/interfaces/loader.py:61
 msgid "Select file language, for formats which don't provide it internally"
 msgstr ""
 "Sélectionner la langue si le format sélectionné ne prend pas en charge cette "
 "information"
 
-#: src/pyams_thesaurus/interfaces/loader.py:65
+#: src/pyams_thesaurus/interfaces/loader.py:66
 msgid "File encoding"
 msgstr "Encodage"
 
-#: src/pyams_thesaurus/interfaces/loader.py:66
+#: src/pyams_thesaurus/interfaces/loader.py:67
 msgid "Select file encoding, for formats which don't provide it internally"
 msgstr ""
 "Sélectionner l'encodage si le format ne prend pas en charge cette information"
 
-#: src/pyams_thesaurus/interfaces/loader.py:75
+#: src/pyams_thesaurus/interfaces/loader.py:76
 msgid "Clear before merge ?"
 msgstr "Effacer avant l'import"
 
-#: src/pyams_thesaurus/interfaces/loader.py:76
+#: src/pyams_thesaurus/interfaces/loader.py:77
 msgid "If 'yes', thesaurus will be cleared before re-importing file contents"
 msgstr ""
 "Si 'oui', le contenu du thésaurus sera effacé avant l'import du nouveau "
 "contenu"
 
-#: src/pyams_thesaurus/interfaces/loader.py:81
+#: src/pyams_thesaurus/interfaces/loader.py:82
 msgid "Auto-added conflict suffix"
 msgstr "Suffixe automatique"
 
-#: src/pyams_thesaurus/interfaces/loader.py:82
+#: src/pyams_thesaurus/interfaces/loader.py:83
 msgid ""
 "If you want to prevent imports conflicts, you can provide a suffix which "
 "will be added automatically to conflicting terms"
@@ -336,27 +458,27 @@ msgstr ""
 "automatiquement aux termes qui entrent en conflit avec des termes déjà "
 "présents dans le thésaurus"
 
-#: src/pyams_thesaurus/interfaces/loader.py:112
+#: src/pyams_thesaurus/interfaces/loader.py:117
 msgid "Export file name"
 msgstr "Nom du fichier d'export"
 
-#: src/pyams_thesaurus/interfaces/loader.py:113
+#: src/pyams_thesaurus/interfaces/loader.py:118
 msgid "Full file name, including extension"
 msgstr "Nom du fichier à exporter, en intégrant son extension"
 
-#: src/pyams_thesaurus/interfaces/loader.py:116
+#: src/pyams_thesaurus/interfaces/loader.py:121
 msgid "Export file format"
 msgstr "Format d'export"
 
-#: src/pyams_thesaurus/interfaces/loader.py:117
+#: src/pyams_thesaurus/interfaces/loader.py:122
 msgid "This list contains available thesauri exporters"
 msgstr "Sélectionnez une option parmi la liste des formats disponibles"
 
-#: src/pyams_thesaurus/interfaces/loader.py:121
+#: src/pyams_thesaurus/interfaces/loader.py:126
 msgid "Extract to export"
 msgstr "Extrait à exporter"
 
-#: src/pyams_thesaurus/interfaces/loader.py:122
+#: src/pyams_thesaurus/interfaces/loader.py:127
 msgid "You can choose to export only an extract of the thesaurus"
 msgstr ""
 "Si vous souhaitez n'exporter qu'un extrait du thésaurus, vous pouvez le "
@@ -382,84 +504,84 @@ msgstr "Vue cible"
 msgid "Extension icon CSS class"
 msgstr "Classe CSS"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:42
+#: src/pyams_thesaurus/interfaces/thesaurus.py:43
 msgid "Title"
 msgstr "Titre"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:43
+#: src/pyams_thesaurus/interfaces/thesaurus.py:44
 msgid "Long title for this thesaurus"
 msgstr "Libellé long de ce thésaurus"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:46
+#: src/pyams_thesaurus/interfaces/thesaurus.py:47
 msgid "Subject"
 msgstr "Contenu"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:49
-#: src/pyams_thesaurus/interfaces/thesaurus.py:185
+#: src/pyams_thesaurus/interfaces/thesaurus.py:50
+#: src/pyams_thesaurus/interfaces/thesaurus.py:196
 msgid "Description"
 msgstr "Description"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:52
+#: src/pyams_thesaurus/interfaces/thesaurus.py:53
 msgid "Language"
 msgstr "Langue"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:53
+#: src/pyams_thesaurus/interfaces/thesaurus.py:54
 msgid "Thesaurus's language"
 msgstr "Langue des termes du thésaurus"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:58
+#: src/pyams_thesaurus/interfaces/thesaurus.py:59
 msgid "Creator"
 msgstr "Créateur"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:61
+#: src/pyams_thesaurus/interfaces/thesaurus.py:62
 msgid "Publisher"
 msgstr "Éditeur"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:64
-#: src/pyams_thesaurus/interfaces/term.py:151
+#: src/pyams_thesaurus/interfaces/thesaurus.py:65
+#: src/pyams_thesaurus/interfaces/term.py:154
 msgid "Creation date"
 msgstr "Date de création"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:76
+#: src/pyams_thesaurus/interfaces/thesaurus.py:77
 msgid "Thesaurus top-terms"
 msgstr "Termes de premier niveau"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:77
+#: src/pyams_thesaurus/interfaces/thesaurus.py:78
 msgid "List of top thesaurus terms, placed at first level"
 msgstr "Liste des termes de premier niveau du thésaurus"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:81
+#: src/pyams_thesaurus/interfaces/thesaurus.py:82
 msgid "Thesaurus catalog"
 msgstr "Catalogue"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:82
+#: src/pyams_thesaurus/interfaces/thesaurus.py:83
 msgid "Inner thesaurus catalog, used for full-text indexing"
 msgstr "Catalogue interne du thésaurus utilisé pour la recherche full-text"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:137
+#: src/pyams_thesaurus/interfaces/thesaurus.py:144
 msgid "Administrators"
 msgstr "Administrateurs"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:138
+#: src/pyams_thesaurus/interfaces/thesaurus.py:145
 msgid "List of thesaurus's administrators"
 msgstr ""
 "Les administrateurs sont autorisés à gérer toutes les propriétés et le "
 "contenu d'un thésaurus"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:142
+#: src/pyams_thesaurus/interfaces/thesaurus.py:149
 msgid "Contents managers"
 msgstr "Contributeurs"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:143
+#: src/pyams_thesaurus/interfaces/thesaurus.py:150
 msgid "List of thesaurus's contents contributors"
 msgstr ""
 "Les contributeurs sont habilités à gérer uniquement les termes d'un thésaurus"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:160
+#: src/pyams_thesaurus/interfaces/thesaurus.py:167
 msgid "Access menu from home"
 msgstr "Ajouter un accès depuis l'accueil"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:161
+#: src/pyams_thesaurus/interfaces/thesaurus.py:168
 msgid ""
 "If 'yes', a menu will be displayed to get access to thesaurus from site "
 "admin home page"
@@ -467,146 +589,151 @@ msgstr ""
 "Si 'oui', un menu d'accès au gestionnaire de thésaurus sera ajouté depuis la "
 "page d'accueil de l'interface d'administration du site"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:182
+#: src/pyams_thesaurus/interfaces/thesaurus.py:193
 msgid "Extract name"
 msgstr "Nom de l'extrait"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:188
+#: src/pyams_thesaurus/interfaces/thesaurus.py:199
 msgid "Abbreviation"
 msgstr "Abréviation"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:189
+#: src/pyams_thesaurus/interfaces/thesaurus.py:200
 msgid "Short abbreviation used to distinguish the extract"
 msgstr "Courte abréviation utilisée pour identifier l'extrait"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:193
+#: src/pyams_thesaurus/interfaces/thesaurus.py:204
 msgid "Extract color"
 msgstr "Couleur"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:194
+#: src/pyams_thesaurus/interfaces/thesaurus.py:205
 msgid "A color associated with this extract"
 msgstr "Couleur associée à cet extrait"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:210
+#: src/pyams_thesaurus/interfaces/thesaurus.py:221
 msgid "Extract managers"
 msgstr "Gestionnaires"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:211
+#: src/pyams_thesaurus/interfaces/thesaurus.py:222
 msgid "List of principals which can manage extract contents"
 msgstr "Liste de mandataires autorisés à gérer le contenu de l'extrait"
 
-#: src/pyams_thesaurus/interfaces/thesaurus.py:234
+#: src/pyams_thesaurus/interfaces/thesaurus.py:232
+msgid "List of terms associated with this extract"
+msgstr "Liste des termes associés à cet extrait"
+
+#: src/pyams_thesaurus/interfaces/thesaurus.py:257
 msgid "Thesaurus extract"
 msgstr "Nom de l'extrait"
 
-#: src/pyams_thesaurus/interfaces/term.py:43
+#: src/pyams_thesaurus/interfaces/term.py:44
 msgid "Candidate"
 msgstr "Candidat"
 
-#: src/pyams_thesaurus/interfaces/term.py:44
+#: src/pyams_thesaurus/interfaces/term.py:45
 msgid "Published"
 msgstr "Publié"
 
-#: src/pyams_thesaurus/interfaces/term.py:45
+#: src/pyams_thesaurus/interfaces/term.py:46
 msgid "Archived"
 msgstr "Archivé"
 
-#: src/pyams_thesaurus/interfaces/term.py:58
+#: src/pyams_thesaurus/interfaces/term.py:59
 msgid "Term label"
 msgstr "Libellé"
 
-#: src/pyams_thesaurus/interfaces/term.py:59
+#: src/pyams_thesaurus/interfaces/term.py:60
 msgid "Full keyword for the given term"
 msgstr "Libellé complet du terme"
 
 #. pylint: disable=unsupported-membership-test
-#: src/pyams_thesaurus/interfaces/term.py:66
+#: src/pyams_thesaurus/interfaces/term.py:67
 msgid "'/' character is forbidden in term's label"
 msgstr "Le caractère '/' n'est pas autorisé dans le libellé d'un terme"
 
-#: src/pyams_thesaurus/interfaces/term.py:72
+#: src/pyams_thesaurus/interfaces/term.py:73
 msgid "Alternate label"
 msgstr "Libellé de substitution"
 
-#: src/pyams_thesaurus/interfaces/term.py:73
+#: src/pyams_thesaurus/interfaces/term.py:74
 msgid "Not to be confused with synonyms 'usage' label, given below..."
 msgstr ""
 "S'il est renseigné, ce libellé sera utilisé à la place du \"Libellé\" dans "
 "les composants de sélection des termes"
 
-#: src/pyams_thesaurus/interfaces/term.py:77
+#: src/pyams_thesaurus/interfaces/term.py:78
+msgid "Public label"
+msgstr "Libellé public"
+
+#: src/pyams_thesaurus/interfaces/term.py:79
+msgid ""
+"If not empty, this label will be displayed in front-office instead of base "
+"term label"
+msgstr ""
+"S'il est renseigné, ce libellé sera utilisé à la place du libellé de base "
+"dans les composants de sélection des termes en front-office"
+
+#: src/pyams_thesaurus/interfaces/term.py:85
 msgid "Definition"
 msgstr "Définition"
 
-#: src/pyams_thesaurus/interfaces/term.py:78
+#: src/pyams_thesaurus/interfaces/term.py:86
 msgid "Long definition, mostly for complicated terms"
 msgstr "Définition complète, utilisée principalement pour les termes complexes"
 
-#: src/pyams_thesaurus/interfaces/term.py:81
+#: src/pyams_thesaurus/interfaces/term.py:89
 msgid "Term's application note"
 msgstr "Note d'application"
 
-#: src/pyams_thesaurus/interfaces/term.py:82
+#: src/pyams_thesaurus/interfaces/term.py:90
 msgid "Application note for the given term"
 msgstr "Directives d'applications éventuelles de ce terme"
 
-#: src/pyams_thesaurus/interfaces/term.py:85
+#: src/pyams_thesaurus/interfaces/term.py:93
 msgid "Generic term"
 msgstr "Terme générique"
 
-#: src/pyams_thesaurus/interfaces/term.py:86
+#: src/pyams_thesaurus/interfaces/term.py:94
 msgid "Parent generic term of the current term"
 msgstr "Terme de rattachement de ce terme"
 
-#: src/pyams_thesaurus/interfaces/term.py:89
-msgid "Order"
-msgstr "Ordre"
-
-#: src/pyams_thesaurus/interfaces/term.py:90
-msgid ""
-"Term's position between it's siblings; default terms order is alphabetical"
-msgstr ""
-"Position du terme parmi ses termes frères ; lorsqu'il n'est pas spécifié, "
-"l'ordre par défaut est alphabétique"
-
-#: src/pyams_thesaurus/interfaces/term.py:94
+#: src/pyams_thesaurus/interfaces/term.py:97
 msgid "Specifics terms"
 msgstr "Termes spécifiques"
 
-#: src/pyams_thesaurus/interfaces/term.py:95
+#: src/pyams_thesaurus/interfaces/term.py:98
 msgid "Child more specifics terms of the current term"
 msgstr "Autres termes rattachés à ce terme en tant que terme générique"
 
-#: src/pyams_thesaurus/interfaces/term.py:99
+#: src/pyams_thesaurus/interfaces/term.py:102
 msgid "Associated terms"
 msgstr "Termes associés"
 
-#: src/pyams_thesaurus/interfaces/term.py:100
+#: src/pyams_thesaurus/interfaces/term.py:103
 msgid "Other terms associated to the current term"
 msgstr "Autres termes associés à ce terme"
 
-#: src/pyams_thesaurus/interfaces/term.py:104
+#: src/pyams_thesaurus/interfaces/term.py:107
 msgid "Usage"
 msgstr "Terme d'usage"
 
-#: src/pyams_thesaurus/interfaces/term.py:105
+#: src/pyams_thesaurus/interfaces/term.py:108
 msgid "For synonyms, specify here the term's descriptor to use"
 msgstr ""
 "Dans le cas de synonymes, le terme d'usage est le terme 'officiel' à utiliser"
 
-#: src/pyams_thesaurus/interfaces/term.py:109
+#: src/pyams_thesaurus/interfaces/term.py:112
 msgid "Synonyms"
 msgstr "Synonymes"
 
-#: src/pyams_thesaurus/interfaces/term.py:110
+#: src/pyams_thesaurus/interfaces/term.py:113
 msgid "For a given allowed descriptor, specify here the list of synonyms"
 msgstr "Autres synonymes rattachés à ce terme en tant que terme d'usage"
 
-#: src/pyams_thesaurus/interfaces/term.py:119
+#: src/pyams_thesaurus/interfaces/term.py:122
 msgid "A term can't be a synonym and attached to a generic term"
 msgstr "Un terme ne peut pas être un synonyme et attaché à un terme générique"
 
-#: src/pyams_thesaurus/interfaces/term.py:121
+#: src/pyams_thesaurus/interfaces/term.py:124
 msgid ""
 "A term used as synonym can't have it's own synonyms (all synonyms should be "
 "attached to the descriptor)"
@@ -614,48 +741,48 @@ msgstr ""
 "Un terme défini comme synonyme ne peut pas avoir ses propres synonymes (tous "
 "les synonymes devraient être rattachés au même terme principal)"
 
-#: src/pyams_thesaurus/interfaces/term.py:124
+#: src/pyams_thesaurus/interfaces/term.py:127
 msgid "Extracts"
 msgstr "Extraits"
 
-#: src/pyams_thesaurus/interfaces/term.py:125
+#: src/pyams_thesaurus/interfaces/term.py:128
 msgid "List of thesaurus extracts including this term"
 msgstr "Liste des extraits du thésaurus incluant ce terme"
 
-#: src/pyams_thesaurus/interfaces/term.py:129
+#: src/pyams_thesaurus/interfaces/term.py:132
 msgid "Extensions"
 msgstr "Extensions"
 
-#: src/pyams_thesaurus/interfaces/term.py:130
+#: src/pyams_thesaurus/interfaces/term.py:133
 msgid "List of available extensions applied to this term"
 msgstr "Liste des extensions disponibles appliquées à ce terme"
 
-#: src/pyams_thesaurus/interfaces/term.py:134
+#: src/pyams_thesaurus/interfaces/term.py:137
 msgid "Status"
 msgstr "Statut"
 
-#: src/pyams_thesaurus/interfaces/term.py:135
+#: src/pyams_thesaurus/interfaces/term.py:138
 msgid "Term status"
 msgstr "Statut du terme"
 
-#: src/pyams_thesaurus/interfaces/term.py:142
+#: src/pyams_thesaurus/interfaces/term.py:145
 msgid "Micro-thesaurus?"
 msgstr "Micro-thésaurus"
 
-#: src/pyams_thesaurus/interfaces/term.py:143
+#: src/pyams_thesaurus/interfaces/term.py:146
 msgid "Is the term part of a micro-thesaurus?"
 msgstr "Indique si le terme fait partie d'un micro-thésaurus"
 
-#: src/pyams_thesaurus/interfaces/term.py:146
+#: src/pyams_thesaurus/interfaces/term.py:149
 msgid "First level parent"
 msgstr "Parent de niveau 1"
 
-#: src/pyams_thesaurus/interfaces/term.py:147
+#: src/pyams_thesaurus/interfaces/term.py:150
 msgid "Parent at level 1 of the current term, or None"
 msgstr ""
 "Parent de niveau 1 de ce terme ; non renseigné dans le cas des synonymes"
 
-#: src/pyams_thesaurus/interfaces/term.py:154
+#: src/pyams_thesaurus/interfaces/term.py:157
 msgid "Modification date"
 msgstr "Date de modification"
 
@@ -675,13 +802,22 @@ msgstr "Texte enrichi"
 msgid "HTML content"
 msgstr "Contenu HTML"
 
-#: src/pyams_thesaurus/extension/html/zmi/__init__.py:37
+#: src/pyams_thesaurus/extension/html/zmi/__init__.py:39
 msgid "Associated HTML description"
 msgstr "Description associée au terme"
 
-#: src/pyams_thesaurus/extension/html/zmi/__init__.py:38
+#: src/pyams_thesaurus/extension/html/zmi/__init__.py:40
 msgid "HTML description"
 msgstr "Description HTML"
+
+#~ msgid "Order"
+#~ msgstr "Ordre"
+
+#~ msgid ""
+#~ "Term's position between it's siblings; default terms order is alphabetical"
+#~ msgstr ""
+#~ "Position du terme parmi ses termes frères ; lorsqu'il n'est pas spécifié, "
+#~ "l'ordre par défaut est alphabétique"
 
 #~ msgid "Create new term"
 #~ msgstr "Nouveau terme"

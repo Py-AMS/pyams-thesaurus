@@ -30,7 +30,7 @@ from pyams_skin.interfaces.viewlet import IBreadcrumbItem
 from pyams_skin.viewlet.actions import ContextAddAction
 from pyams_table.interfaces import IColumn
 from pyams_thesaurus.interfaces.thesaurus import IThesaurus, IThesaurusInfo, IThesaurusManager
-from pyams_thesaurus.zmi import ThesaurusListTable
+from pyams_thesaurus.zmi import IThesaurusListTable, IThesaurusListView
 from pyams_thesaurus.zmi.interfaces import IThesaurusTermsTreeMenu
 from pyams_utils.adapter import ContextRequestViewAdapter, adapter_config
 from pyams_utils.interfaces.intids import IUniqueID
@@ -38,17 +38,16 @@ from pyams_utils.registry import query_utility
 from pyams_utils.traversing import get_parent
 from pyams_viewlet.viewlet import viewlet_config
 from pyams_zmi.form import AdminEditForm, AdminModalAddForm
-from pyams_zmi.helper.event import get_json_table_row_add_callback, \
-    get_json_table_row_refresh_callback
+from pyams_zmi.helper.event import get_json_table_row_add_event
 from pyams_zmi.interfaces import IAdminLayer, TITLE_SPAN_BREAK
 from pyams_zmi.interfaces.form import IFormTitle
 from pyams_zmi.interfaces.table import ITableElementEditor
 from pyams_zmi.interfaces.viewlet import IToolbarViewletManager
 from pyams_zmi.table import ActionColumn, TableElementEditor
+from pyams_zmi.ui.action import get_json_navigation_event
 from pyams_zmi.utils import get_object_label
 from pyams_zmi.zmi.viewlet.breadcrumb import AdminLayerBreadcrumbItem
 from pyams_zmi.zmi.viewlet.menu import NavigationMenuItem
-
 
 __docformat__ = 'restructuredtext'
 
@@ -104,9 +103,9 @@ class ThesaurusAddFormRenderer(ContextRequestViewAdapter):
             return None
         manager = get_parent(self.context, IThesaurusManager)
         return {
-            'callbacks': [
-                get_json_table_row_add_callback(manager, self.request,
-                                                ThesaurusListTable, changes)
+            '@myams.events': [
+                get_json_table_row_add_event(manager, self.request,
+                                             IThesaurusListTable, changes)
             ]
         }
 
@@ -116,7 +115,7 @@ class ThesaurusAddFormRenderer(ContextRequestViewAdapter):
 #
 
 @viewlet_config(name='add-thesaurus.menu',
-                context=IThesaurusManager, layer=IAdminLayer, view=ThesaurusListTable,
+                context=IThesaurusManager, layer=IAdminLayer, view=IThesaurusListView,
                 manager=IToolbarViewletManager, weight=10,
                 permission=MANAGE_SYSTEM_PERMISSION)
 class ThesaurusAddAction(ContextAddAction):
@@ -148,7 +147,7 @@ class ThesaurusAddForm(ThesaurusAddFormMixin, AdminModalAddForm):
 #
 
 @adapter_config(name='clone',
-                required=(IThesaurusManager, IAdminLayer, ThesaurusListTable),
+                required=(IThesaurusManager, IAdminLayer, IThesaurusListTable),
                 provides=IColumn)
 class ThesaurusCloneColumn(ActionColumn):
     """Thesaurus clone column"""
@@ -241,10 +240,8 @@ class ThesaurusEditFormAJAXRenderer(ContextRequestViewAdapter):
         """AJAX result renderer"""
         if not changes:
             return None
-        manager = get_parent(self.context, IThesaurusManager)
         return {
-            'callbacks': [
-                get_json_table_row_refresh_callback(manager, self.request,
-                                                    ThesaurusListTable, self.context)
+            '@myams.events': [
+                get_json_navigation_event('content')
             ]
         }

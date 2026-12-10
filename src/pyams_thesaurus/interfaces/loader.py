@@ -21,10 +21,10 @@ from zope.schema import Bool, Choice, TextLine
 
 from pyams_file.schema import FileField
 from pyams_i18n.interfaces import BASE_LANGUAGES_VOCABULARY_NAME
+from pyams_scheduler.interfaces import ITask
 from pyams_thesaurus.interfaces import THESAURUS_EXTRACTS_VOCABULARY
 from pyams_thesaurus.schema import ValidatedChoice
 from pyams_utils.schema import EncodingField
-
 
 __docformat__ = 'restructuredtext'
 
@@ -53,7 +53,7 @@ class IThesaurusLoaderConfiguration(Interface):
     import_synonyms = Bool(title=_("Import synonyms?"),
                            description=_("If 'No', synonyms will not be imported into loaded "
                                          "thesaurus"),
-                           required=True,
+                           required=False,
                            default=True)
 
     language = Choice(title=_("Content language"),
@@ -75,7 +75,7 @@ class IThesaurusUpdaterConfiguration(IThesaurusLoaderConfiguration):
     clear = Bool(title=_("Clear before merge ?"),
                  description=_("If 'yes', thesaurus will be cleared before re-importing file "
                                "contents"),
-                 required=True,
+                 required=False,
                  default=False)
 
     conflict_suffix = TextLine(title=_("Auto-added conflict suffix"),
@@ -90,7 +90,7 @@ class IThesaurusLoaderHandler(Interface):
 
     configuration = Attribute("Current handler configuration")
 
-    def read(self, data, configuration=None):
+    def read(self, data, configuration=None, progress_id=None):
         """Extract terms from given data"""
 
 
@@ -99,8 +99,12 @@ class IThesaurusLoader(Interface):
 
     handler = Attribute("Thesaurus handler class")
 
-    def load(self, data, configuration=None):
+    def load(self, data, configuration=None, progress_id=None):
         """Load thesaurus from data for the given loader configuration"""
+
+
+class IThesaurusLoaderTask(ITask):
+    """Thesaurus loader task interface"""
 
 
 THESAURUS_EXPORTERS_VOCABULARY = 'pyams_thesaurus.exporters'

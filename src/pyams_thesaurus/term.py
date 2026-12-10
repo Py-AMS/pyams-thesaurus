@@ -33,8 +33,7 @@ from pyams_catalog.utils import index_object, reindex_object, unindex_object
 from pyams_layer.interfaces import IPyAMSLayer
 from pyams_security.interfaces import IViewContextPermissionChecker
 from pyams_thesaurus.interfaces import MANAGE_THESAURUS_CONTENT_PERMISSION
-from pyams_thesaurus.interfaces.extension import IThesaurusTermExtension, \
-    THESAURUS_EXTENSIONS_VOCABULARY
+from pyams_thesaurus.interfaces.extension import IThesaurusTermExtension, THESAURUS_EXTENSIONS_VOCABULARY
 from pyams_thesaurus.interfaces.index import IThesaurusTermIndexBase
 from pyams_thesaurus.interfaces.term import IThesaurusLoaderTerm, IThesaurusTerm, \
     IThesaurusTermsContainer, STATUS_PUBLISHED
@@ -49,7 +48,6 @@ from pyams_utils.traversing import get_parent
 from pyams_utils.unicode import translate_string
 from pyams_utils.vocabulary import vocabulary_config
 from pyams_zmi.interfaces import IObjectLabel
-
 
 __docformat__ = 'restructuredtext'
 
@@ -91,7 +89,6 @@ class ThesaurusTerm(Persistent, Contained):
     definition = FieldProperty(IThesaurusTerm['definition'])
     note = FieldProperty(IThesaurusTerm['note'])
     _generic = FieldProperty(IThesaurusTerm['generic'])
-    order = FieldProperty(IThesaurusTerm['order'])
     _specifics = FieldProperty(IThesaurusTerm['specifics'])
     _associations = FieldProperty(IThesaurusTerm['associations'])
     _usage = FieldProperty(IThesaurusTerm['usage'])
@@ -172,8 +169,7 @@ class ThesaurusTerm(Persistent, Contained):
     @property
     def specifics(self):
         """Specific terms getter"""
-        return sorted(self._specifics,
-                      key=lambda x: (x.order or 999, x.label))
+        return self._specifics
 
     @specifics.setter
     def specifics(self, value):
@@ -501,11 +497,6 @@ class ThesaurusTermTreeAdapter(ContextAdapter):
     def css_class(self):
         """CSS class getter"""
         return self.context.status
-
-    @property
-    def order(self):
-        """Order getter"""
-        return self.context.order or 999
 
     def get_level(self):
         """Level getter"""

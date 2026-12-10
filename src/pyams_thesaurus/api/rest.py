@@ -51,10 +51,10 @@ class ThesaurusExtractsQuery(MappingSchema):
 
 class ThesaurusExtract(MappingSchema):
     """Thesaurus extracts getter result schema"""
-    id = SchemaNode(String(),
-                    description="Extract ID")
-    text = SchemaNode(String(),
-                      description="Extract name")
+    value = SchemaNode(String(),
+                       description="Extract ID")
+    label = SchemaNode(String(),
+                       description="Extract name")
 
 
 class ThesaurusExtractsList(SequenceSchema):
@@ -64,7 +64,7 @@ class ThesaurusExtractsList(SequenceSchema):
 
 class ThesaurusExtractsSearchResults(BaseStatusSchema):
     """Thesaurus extracts results schema"""
-    results = ThesaurusExtractsList(description="Thesaurus extracts list",
+    options = ThesaurusExtractsList(description="Thesaurus extracts list",
                                     missing=drop)
 
 
@@ -107,7 +107,7 @@ def get_extracts(request):
     if thesaurus_name == NO_VALUE_STRING:
         return {
             'status': STATUS.SUCCESS.value,
-            'results': []
+            'options': []
         }
     thesaurus = query_utility(IThesaurus, name=thesaurus_name)
     if thesaurus is None:
@@ -115,10 +115,10 @@ def get_extracts(request):
     extracts = IThesaurusExtracts(thesaurus)
     return {
         'status': STATUS.SUCCESS.value,
-        'results': [
+        'options': [
             {
-                'id': name,
-                'text': extract.name
+                'value': name,
+                'label': extract.name
             }
             for name, extract in extracts.items()
         ]
@@ -198,21 +198,21 @@ def get_terms(request):
     if not (thesaurus_name or query):
         return {
             'status': STATUS.ERROR.value,
-            'message': "Missing arguments"
+            '@myams.message': "Missing arguments"
         }
     thesaurus = query_utility(IThesaurus, name=thesaurus_name)
     if thesaurus is None:
         return {
             'status': STATUS.ERROR.value,
-            'message': "Thesaurus not found"
+            '@myams.message': "Thesaurus not found"
         }
     try:
         return {
             'status': STATUS.SUCCESS.value,
-            'results': [
+            'options': [
                 {
-                    'id': term.label,
-                    'text': term.label
+                    'value': term.__name__,
+                    'label': term.label
                 }
                 for term in unique(thesaurus.find_terms(query, extract_name,
                                                         exact=True, stemmed=True))

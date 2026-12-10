@@ -22,11 +22,13 @@ from lxml import etree
 from zope.intid import IIntIds
 
 from pyams_thesaurus.interfaces.loader import IThesaurusExporter, IThesaurusLoader
+from pyams_thesaurus.interfaces.term import IThesaurusLoaderTerm
+from pyams_thesaurus.interfaces.thesaurus import IThesaurusDescription
 from pyams_thesaurus.loader import BaseThesaurusExporter, BaseThesaurusLoader, \
-    ThesaurusLoaderDescription, ThesaurusLoaderTerm, XMLThesaurusExporterHandler, \
-    XMLThesaurusLoaderHandler
+    XMLThesaurusExporterHandler, XMLThesaurusLoaderHandler
+from pyams_thesaurus.loader.interfaces import ISuperdocThesaurusExporterHandler, ISuperdocThesaurusLoaderHandler
+from pyams_utils.factory import create_object, factory_config
 from pyams_utils.registry import get_utility, utility_config
-
 
 __docformat__ = 'restructuredtext'
 
@@ -36,10 +38,11 @@ __docformat__ = 'restructuredtext'
 INM = "{http://www.inmagic.com/webpublisher/query}"
 
 
+@factory_config(ISuperdocThesaurusLoaderHandler)
 class SuperdocThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
     """SuperDoc format thesaurus load handler"""
 
-    def read(self, data, configuration=None):  # pylint: disable=too-many-locals,too-many-branches,too-many-statements,too-many-nested-blocks
+    def read(self, data, configuration=None, progress_id=None):  # pylint: disable=too-many-locals,too-many-branches,too-many-statements,too-many-nested-blocks
         """Thesaurus file read"""
         terms = {}
         if configuration is None:
@@ -54,7 +57,7 @@ class SuperdocThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
         xml = etree.parse(data, parser=parser)
         root = xml.getroot()
         # get thesaurus description
-        description = ThesaurusLoaderDescription()
+        description = create_object(IThesaurusDescription)
         if configuration:
             description.language = configuration.language
         # check thesaurus terms
@@ -97,9 +100,18 @@ class SuperdocThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
                         elif element.tag == INM + 'DateModification':
                             modified = datetime.strptime(element.text, '%d/%m/%Y')
                 if key:
-                    terms[key] = ThesaurusLoaderTerm(label, alt, definition, note,
-                                                     generic, specifics, associations,
-                                                     usage, used_for, created, modified)
+                    terms[key] = create_object(IThesaurusLoaderTerm,
+                                               label=label,
+                                               alt=alt,
+                                               definition=definition,
+                                               note=note,
+                                               generic=generic,
+                                               specifics=specifics,
+                                               associations=associations,
+                                               usage=usage,
+                                               used_for=used_for,
+                                               created=created,
+                                               modified=modified)
         return description, terms
 
 
@@ -108,15 +120,17 @@ class SuperdocThesaurusLoaderHandler(XMLThesaurusLoaderHandler):
 class SuperdocThesaurusLoader(BaseThesaurusLoader):
     """SuperDoc export format thesaurus loader"""
 
-    handler = SuperdocThesaurusLoaderHandler
+    handler = ISuperdocThesaurusLoaderHandler
 
 
+@factory_config(ISuperdocThesaurusExporterHandler)
 class SuperdocThesaurusExporterHandler(XMLThesaurusExporterHandler):
     """SuperDoc format thesaurus export handler"""
 
     def _write(self, thesaurus, configuration=None):  # pylint: disable=too-many-branches,too-many-statements
         intids = get_utility(IIntIds)
-        xml = etree.Element('Results', nsmap={None: INM[1:-1]},
+        xml = etree.Element('Results',
+                            nsmap={None: INM[1:-1]},
                             productTitle='PyAMS Thesaurus Manager',
                             productVersion='1.0')
         doc = etree.ElementTree(xml)
@@ -187,4 +201,4 @@ class SuperdocThesaurusExporterHandler(XMLThesaurusExporterHandler):
 class SuperdocThesaurusExporter(BaseThesaurusExporter):
     """SuperDoc format thesaurus exporter"""
 
-    handler = SuperdocThesaurusExporterHandler
+    handler = ISuperdocThesaurusExporterHandler

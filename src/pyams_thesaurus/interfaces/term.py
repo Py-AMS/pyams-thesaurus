@@ -22,6 +22,7 @@ from zope.location.interfaces import IContained
 from zope.schema import Bool, Choice, Datetime, Int, Set, Text, TextLine
 from zope.schema.vocabulary import SimpleTerm, SimpleVocabulary
 
+from pyams_catalog.interfaces import INoAutoIndex
 from pyams_thesaurus.interfaces import THESAURUS_EXTRACTS_VOCABULARY
 from pyams_thesaurus.interfaces.extension import THESAURUS_EXTENSIONS_VOCABULARY
 from pyams_thesaurus.schema import ThesaurusTermField, ThesaurusTermsListField, ValidatedSet
@@ -50,7 +51,7 @@ THESAURUS_STATUS_VOCABULARY = SimpleVocabulary([
 ])
 
 
-class IThesaurusTerm(IContained, IAttributeAnnotatable):
+class IThesaurusTerm(IContained, IAttributeAnnotatable, INoAutoIndex):
     """Thesaurus term base interface"""
 
     id = Attribute("Internal ID")
@@ -92,11 +93,6 @@ class IThesaurusTerm(IContained, IAttributeAnnotatable):
     generic = ThesaurusTermField(title=_("Generic term"),
                                  description=_("Parent generic term of the current term"),
                                  required=False)
-
-    order = Int(title=_("Order"),
-                description=_("Term's position between it's siblings; default terms order "
-                              "is alphabetical"),
-                required=False)
 
     specifics = ThesaurusTermsListField(title=_("Specifics terms"),
                                         description=_("Child more specifics terms of the "
@@ -191,9 +187,9 @@ IThesaurusTerm['usage'].schema = IThesaurusTerm
 IThesaurusTerm['parent'].schema = IThesaurusTerm
 
 
-class IThesaurusLoaderTerm(Interface):
+class IThesaurusLoaderTerm(INoAutoIndex):
     """Marker interface for temporary thesaurus loader terms"""
 
 
-class IThesaurusTermsContainer(IContainer):
+class IThesaurusTermsContainer(IContainer, INoAutoIndex):
     """Thesaurus terms container interface"""

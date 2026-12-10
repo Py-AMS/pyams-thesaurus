@@ -15,34 +15,39 @@
 This module defines common thesaurus loaders components and base classes.
 """
 
+import os
 from datetime import datetime
 from tempfile import TemporaryFile
 
-from BTrees.OOBTree import OOBTree  # pylint: disable=no-name-in-module,import-error
 from zope.componentvocabulary.vocabulary import UtilityVocabulary
 from zope.interface import alsoProvides, implementer, noLongerProvides
 from zope.schema.fieldproperty import FieldProperty
 
+from pyams_scheduler.interfaces.task import TASK_STATUS_OK
+from pyams_scheduler.task import Task
 from pyams_thesaurus.interfaces.loader import IThesaurusExporter, IThesaurusExporterHandler, \
-    IThesaurusLoader, IThesaurusLoaderHandler, THESAURUS_EXPORTERS_VOCABULARY, \
-    THESAURUS_LOADERS_VOCABULARY
-from pyams_thesaurus.interfaces.term import IThesaurusLoaderTerm
-from pyams_thesaurus.interfaces.thesaurus import IThesaurusDescription
-from pyams_thesaurus.term import ThesaurusTerm
-from pyams_thesaurus.thesaurus import Thesaurus, ThesaurusTermsContainer
-from pyams_utils.request import query_request
+    IThesaurusLoader, IThesaurusLoaderHandler, IThesaurusLoaderTask, IThesaurusUpdaterConfiguration, \
+    THESAURUS_EXPORTERS_VOCABULARY, THESAURUS_LOADERS_VOCABULARY
+from pyams_thesaurus.interfaces.term import IThesaurusLoaderTerm, IThesaurusTerm, IThesaurusTermsContainer
+from pyams_thesaurus.interfaces.thesaurus import IThesaurus, IThesaurusDescription
+from pyams_utils.factory import create_object, factory_config
+from pyams_utils.interfaces.progress import FINISHED_PROGRESS_STATUS, RUNNING_PROGRESS_STATUS
+from pyams_utils.progress import set_progress_status
+from pyams_utils.registry import get_utility
+from pyams_utils.request import check_request, query_request
 from pyams_utils.unicode import translate_string
 from pyams_utils.vocabulary import vocabulary_config
 
-
 __docformat__ = 'restructuredtext'
+
+from pyams_thesaurus import _
 
 
 #
 # Thesaurus loader classes
 #
 
-@implementer(IThesaurusDescription)
+@factory_config(IThesaurusDescription)
 class ThesaurusLoaderDescription:
     """Thesaurus loader description"""
 
@@ -70,6 +75,7 @@ class ThesaurusLoaderDescription:
         self._created = value
 
 
+@factory_config(IThesaurusLoaderTerm)
 class ThesaurusLoaderTerm:  # pylint: disable=too-many-instance-attributes
     """Thesaurus loader term"""
 
@@ -110,91 +116,83 @@ class BaseThesaurusLoader:
 
     handler = None
 
-    def load(self, data, configuration=None):  # pylint: disable=too-many-locals,too-many-branches,too-many-statements
+    def load(self, data, configuration=None, progress_id=None):  # pylint: disable=too-many-locals,too-many-branches,too-many-statements
         """Terms loader"""
-        handler = self.handler(configuration)  # pylint: disable=not-callable
+        handler = create_object(self.handler,
+                                configuration=configuration)  # pylint: disable=not-callable
         if isinstance(data, tuple):
             data = data[1]
         if hasattr(data, 'seek'):
             data.seek(0)
-        description, terms = handler.read(data, configuration)
+        # raw terms loading
+        if progress_id:
+            set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                message="Loading: reading input file...")
+        description, terms = handler.read(data, configuration, progress_id)
         if configuration and configuration.language and not description.language:
             description.language = configuration.language
-        key_store = OOBTree()
-        store = ThesaurusTermsContainer()
+        request = check_request()
+        translate = request.localizer.translate
+        store = create_object(IThesaurusTermsContainer)
         # first loop to initialize terms
-        for key, term in terms.items():
-            if term.label in store:
-                continue
-            new_term = ThesaurusTerm(label=term.label,
+        length = len(terms)
+        for index, (key, term) in enumerate(terms.items()):
+            if progress_id and not (index % 1000):
+                set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                    message=translate(_("Creating new thesaurus terms...")),
+                                    length=length,
+                                    current=index)
+            new_term = create_object(IThesaurusTerm,
+                                     label=term.label,
                                      alt=term.alt,
                                      definition=term.definition,
                                      note=term.note,
                                      created=term.created,
                                      modified=term.modified)
             alsoProvides(new_term, IThesaurusLoaderTerm)
-            key_store[key] = store[term.label] = new_term
+            store[key] = new_term
             noLongerProvides(new_term, IThesaurusLoaderTerm)
         # second loop to update terms links
-        for key, term in terms.items():
-            new_term = key_store.get(key)
-            if new_term is None:
-                continue
+        length = len(terms)
+        for index, (key, term) in enumerate(terms.items()):
+            if progress_id and not (index % 1000):
+                set_progress_status(progress_id, RUNNING_PROGRESS_STATUS,
+                                    message=translate(_("Updating thesaurus terms associations...")),
+                                    length=length,
+                                    current=index)
             # check generic term
+            store_term = store.get(key)
             if term.generic:
-                target = key_store.get(term.generic)
-                if target is None:
-                    target = ThesaurusTerm(label=term.generic)
-                    alsoProvides(target, IThesaurusLoaderTerm)
-                    key_store[target.label] = store[target.label] = target
-                new_term.generic = target
+                target = store.get(term.generic)
+                if target is not None:
+                    store_term.generic = target
+                    target.specifics = list(set(target.specifics) | {store_term})
             # check specific terms
             if term.specifics:
-                for specific in term.specifics:
-                    if key_store.get(specific) is None:
-                        target = ThesaurusTerm(label=specific)
-                        alsoProvides(target, IThesaurusLoaderTerm)
-                        key_store[target.label] = store[target.label] = target
-                new_term.specifics = [
-                    key_store.get(specific)
+                store_term.specifics = sorted(filter(bool, [
+                    store.get(specific)
                     for specific in term.specifics
-                ]
-                for subterm in new_term.specifics:
-                    subterm.generic = new_term
+                ]), key=lambda x: x.label)
+                for subterm in store_term.specifics:
+                    subterm.generic = store_term
             # check associations
             if term.associations:
-                for association in term.associations:
-                    if key_store.get(association) is None:
-                        target = ThesaurusTerm(label=association)
-                        alsoProvides(target, IThesaurusLoaderTerm)
-                        key_store[target.label] = store[target.label] = target
-                new_term.associations = [
-                    key_store.get(association)
+                store_term.associations = list(filter(bool, [
+                    store.get(association)
                     for association in term.associations
-                ]
+                ]))
             # check usage term
             if term.usage:
-                target = key_store.get(term.usage)
-                if target is None:
-                    target = ThesaurusTerm(label=term.usage)
-                    alsoProvides(target, IThesaurusLoaderTerm)
-                    key_store[target.label] = store[target.label] = target
-                new_term.usage = target
-                target.used_for = set(target.used_for) | {new_term}
-            # check used-for term
-            if term.used_for:
-                for used in term.used_for:
-                    if key_store.get(used) is None:
-                        target = ThesaurusTerm(label=used)
-                        alsoProvides(target, IThesaurusLoaderTerm)
-                        key_store[target.label] = store[target.label] = target
-                new_term.used_for = [
-                    key_store.get(used)
-                    for used in term.used_for
-                ]
-                for synonym in new_term.used_for:
-                    synonym.usage = new_term
-        return Thesaurus(description=description, terms=store)
+                terms_target = terms.get(term.usage)
+                if terms_target is not None:
+                    store_target = store.get(term.usage)
+                    if store_target is not None:
+                        store_term.usage = store_target
+                        store_target.used_for = set(store_target.used_for or ()) | {store_term}
+        return create_object(IThesaurus,
+                             description=description,
+                             terms=store,
+                             reset_terms=False)
 
 
 @vocabulary_config(name=THESAURUS_LOADERS_VOCABULARY)
@@ -203,6 +201,42 @@ class ThesaurusLoadersVocabulary(UtilityVocabulary):
 
     interface = IThesaurusLoader
     nameOnly = True
+
+
+@factory_config(IThesaurusLoaderTask)
+class ThesaurusLoaderTask(Task):
+    """Thesaurus loader task"""
+
+    is_zodb_task = True
+
+    def __init__(self, thesaurus, configuration, progress_id):
+        super().__init__()
+        self.thesaurus = thesaurus
+        self.configuration = configuration
+        self.progress_id = progress_id
+
+    def run(self, report, **kwargs):
+        """Task run method"""
+        set_progress_status(self.progress_id, RUNNING_PROGRESS_STATUS)
+        datafile = self.configuration.get('data')
+        if datafile:
+            try:
+                thesaurus = self.thesaurus
+                with open(datafile, 'rb') as data:
+                    self.configuration['data'] = (datafile, data)
+                    configuration = create_object(IThesaurusUpdaterConfiguration, **self.configuration)
+                    loader = get_utility(IThesaurusLoader, name=configuration.format)
+                    source = loader.load(data, configuration, self.progress_id)
+                    thesaurus.merge(configuration, source, self.progress_id,
+                                    clear=configuration.clear)
+            finally:
+                self.configuration = None
+                if self.__parent__ is not None:
+                    del self.__parent__[self.__name__]
+                if os.path.exists(datafile):
+                    os.unlink(datafile)
+                set_progress_status(self.progress_id, FINISHED_PROGRESS_STATUS)
+        return TASK_STATUS_OK, None
 
 
 #
@@ -244,7 +278,8 @@ class BaseThesaurusExporter:
 
     def export(self, thesaurus, configuration=None):
         """Thesaurus export"""
-        handler = self.handler(configuration)  # pylint: disable=not-callable
+        handler = create_object(self.handler,
+                                configuration=configuration)  # pylint: disable=not-callable
         output = TemporaryFile()
         result = handler.write(thesaurus, output, configuration)
         request = query_request()

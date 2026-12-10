@@ -24,6 +24,7 @@ from zope.location.interfaces import IContained
 from zope.schema import Bool, Choice, Date, List, Object, Set, Text, TextLine
 
 from pyams_i18n.interfaces import BASE_LANGUAGES_VOCABULARY_NAME
+from pyams_scheduler.interfaces import ITask
 from pyams_security.schema import PrincipalsSetField
 from pyams_thesaurus.interfaces import THESAURUS_ADMIN_ROLE, THESAURUS_EXTRACTS_VOCABULARY, \
     THESAURUS_EXTRACT_MANAGER_ROLE, THESAURUS_MANAGER_ROLE, THESAURUS_NAMES_VOCABULARY
@@ -82,22 +83,22 @@ class IThesaurusInfo(IThesaurusDescription):
                      description=_("Inner thesaurus catalog, used for full-text indexing"),
                      schema=ICatalog)
 
-    def init_catalog(self):
+    def init_catalog(self, progress_id=None):
         """Initialize thesaurus catalog"""
 
-    def load(self, configuration):
+    def load(self, configuration, progress_id=None):
         """Load contents from the given configuration"""
 
-    def merge(self, configuration, thesaurus=None):
+    def merge(self, configuration, thesaurus=None, progress_id=None, clear=False):
         """Merge the current thesaurus with another one with the given configuration"""
 
-    def reset_terms_parent(self):
+    def reset_terms_parent(self, progress_id=None):
         """Reset thesaurus terms parent attribute"""
 
     def get_top_terms(self, extract=None):
         """Get top terms, for given extract or for the whole thesaurus"""
 
-    def reset_top_terms(self):
+    def reset_top_terms(self, progress_id=None):
         """Reset thesaurus top terms"""
 
     def replace_term(self, old_label, term):
@@ -108,6 +109,9 @@ class IThesaurusInfo(IThesaurusDescription):
 
     def clear(self):
         """Clear thesaurus contents"""
+
+    def get_term(self, label):
+        """Get thesaurus term with given label"""
 
     def find_terms(self, query=None, extract=None, glob='end', limit=None,  # pylint: disable=too-many-arguments
                    exact=False, exact_only=False, stemmed=False):
@@ -163,7 +167,7 @@ class IThesaurusManager(IContainer):
     show_home_menu = Bool(title=_("Access menu from home"),
                           description=_("If 'yes', a menu will be displayed to get access to "
                                         "thesaurus from site admin home page"),
-                          required=True,
+                          required=False,
                           default=False)
 
 
@@ -173,6 +177,10 @@ class IThesaurusManagerTarget(Interface):
 
 class IThesaurusTarget(Interface):
     """Marker interface for contents indexed on a thesaurus base"""
+
+
+class IThesaurusReorderTask(ITask):
+    """Thesaurus reorder task interface"""
 
 
 #
@@ -234,6 +242,9 @@ class IThesaurusExtracts(IContainer):
     """Thesaurus extracts container interface"""
 
     contains(IThesaurusExtractInfo)
+
+    def has_name(self, name):
+        """Check if extract with given name exists"""
 
 
 class IThesaurusContextManager(Interface):
