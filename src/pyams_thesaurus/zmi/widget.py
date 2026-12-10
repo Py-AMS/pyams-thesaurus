@@ -129,7 +129,7 @@ class ThesaurusWidgetMixin:  # pylint: disable=no-member
         """AJAX URL getter"""
         base_url = self.request.registry.settings.get(f'{REST_TERMS_SEARCH_ROUTE}_route.path',
                                                       REST_TERMS_SEARCH_PATH)
-        return f'{base_url}?thesaurus_name={self.thesaurus_name}&extract_name={self.extract_name or ''}&term={{query}}'
+        return f"{base_url}?thesaurus_name={self.thesaurus_name}&extract_name={self.extract_name or ''}&term={{query}}"
 
 
 #

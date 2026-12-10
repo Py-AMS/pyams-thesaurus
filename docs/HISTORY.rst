@@ -1,6 +1,11 @@
 Changelog
 =========
 
+3.0.2
+-----
+ - corrected imbricated f-strings for Python <= 3.11
+ - imports cleanup
+
 3.0.1
 -----
  - corrected imbricated f-strings for Python <= 3.11
