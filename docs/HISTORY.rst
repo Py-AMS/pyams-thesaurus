@@ -1,6 +1,10 @@
 Changelog
 =========
 
+3.0.1
+-----
+ - corrected imbricated f-strings for Python <= 3.11
+
 3.0.0
 -----
  - updated Python support for versions 3.9 to 3.11

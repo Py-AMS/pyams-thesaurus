@@ -16,7 +16,6 @@ This module defines components which are used to manage thesaurus terms tree.
 """
 
 import json
-from datetime import datetime, timezone
 from html import unescape
 
 from pyramid.decorator import reify
@@ -33,7 +32,7 @@ from pyams_layer.interfaces import IPyAMSLayer
 from pyams_layer.skin import apply_skin
 from pyams_pagelet.pagelet import pagelet_config
 from pyams_scheduler.interfaces import IScheduler
-from pyams_scheduler.interfaces.task import IDateTaskScheduling, SCHEDULER_TASK_DATE_MODE, TASK_STATUS_OK
+from pyams_scheduler.interfaces.task import TASK_STATUS_OK
 from pyams_scheduler.task import Task
 from pyams_security.interfaces.base import VIEW_SYSTEM_PERMISSION
 from pyams_skin.viewlet.menu import MenuItem
@@ -56,7 +55,6 @@ from pyams_utils.interfaces.tree import INode, ITree
 from pyams_utils.progress import get_progress_id, init_progress_status, set_progress_status
 from pyams_utils.registry import get_utility, query_utility
 from pyams_utils.request import check_request
-from pyams_utils.timezone import tztime
 from pyams_utils.traversing import get_parent
 from pyams_utils.url import absolute_url
 from pyams_viewlet.manager import viewletmanager_config
@@ -267,6 +265,8 @@ class ThesaurusTermsTreeFinderUIConfiguration(BaseWidgetUIConfiguration):
         thesaurus = self.context.context
         request = self.request
         translate = request.localizer.translate
+        rest_path = request.registry.settings.get(f'{REST_TERMS_SEARCH_ROUTE}_route.path',
+                                                  REST_TERMS_SEARCH_PATH)
         return {
             'component': 'form.dynamic',
             'props': {
@@ -287,9 +287,8 @@ class ThesaurusTermsTreeFinderUIConfiguration(BaseWidgetUIConfiguration):
                             'is_multi': False,
                             'is_searchable': True,
                             'is_clearable': True,
-                            'load_options_url': f"{request.registry.settings.get(
-                                    f'{REST_TERMS_SEARCH_ROUTE}_route.path', REST_TERMS_SEARCH_PATH)}"
-                                    f"?thesaurus_name={thesaurus.name}&term={{query}}",
+                            'load_options_url': f'{rest_path}'
+                                                f'?thesaurus_name={thesaurus.name}&term={{query}}',
                             'debounce_ms': 250,
                             'width': 300
                         },
